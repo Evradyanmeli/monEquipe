@@ -5,10 +5,15 @@ import { ConfigLocale } from "./config/configLocale";
 
 const port = Number(process.env.MONEQUIPE_PORT ?? PORT_SERVEUR_DEFAUT);
 const config = await ConfigLocale.charger();
-const app = creerApp(creerDependances(config));
+const deps = await creerDependances(config);
+const app = creerApp(deps);
 
 // N'écoute que sur la machine locale (voir conception §13).
 serve({ fetch: app.fetch, port, hostname: "127.0.0.1" }, (info) => {
   console.log(`monEquipe : orchestrateur sur http://127.0.0.1:${info.port}`);
   console.log(`Configuration locale : ${config.fichier}`);
+  const equipe = deps.equipe.etat();
+  if (equipe.probleme) console.warn(`⚠ Équipe : ${equipe.probleme}`);
+  else if (equipe.configuree) console.log(`Équipe : ${equipe.chemin} (${equipe.agents} agents)`);
+  else console.log("Équipe : aucune pour l'instant (à créer ou cloner)");
 });

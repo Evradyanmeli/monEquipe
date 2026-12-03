@@ -8,7 +8,7 @@ import { ConfigLocale } from "../config/configLocale";
 export async function creerContexteTest() {
   const racine = await mkdtemp(join(tmpdir(), "monequipe-test-"));
   const config = await ConfigLocale.charger(join(racine, "config"));
-  const deps = creerDependances(config);
+  const deps = await creerDependances(config);
   const app = creerApp(deps);
   return { racine, config, deps, app };
 }

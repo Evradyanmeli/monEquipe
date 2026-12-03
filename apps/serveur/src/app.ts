@@ -1,8 +1,12 @@
 import type { ErreurApi, EtatSante } from "@monequipe/commun";
 import { Hono } from "hono";
+import { z } from "zod";
+import { routesAgents, routesClasses, routesEquipe } from "./api/equipe";
 import { routesEvenements } from "./api/evenements";
 import { routesProjets } from "./api/projets";
 import type { ConfigLocale } from "./config/configLocale";
+import { cheminCatalogueParDefaut } from "./equipe/depot";
+import { ServiceEquipe } from "./equipe/serviceEquipe";
 import { ErreurMetier } from "./erreurs";
 import { BusEvenements } from "./evenements/bus";
 import { ServiceProjets } from "./projets/serviceProjets";
@@ -11,12 +15,18 @@ export interface Dependances {
   config: ConfigLocale;
   bus: BusEvenements;
   projets: ServiceProjets;
+  equipe: ServiceEquipe;
 }
 
 /** Assemble les services à partir de la configuration locale. */
-export function creerDependances(config: ConfigLocale): Dependances {
+export async function creerDependances(
+  config: ConfigLocale,
+  catalogue = cheminCatalogueParDefaut(),
+): Promise<Dependances> {
   const bus = new BusEvenements();
-  return { config, bus, projets: new ServiceProjets(config, bus) };
+  const equipe = new ServiceEquipe(config, bus, catalogue);
+  await equipe.initialiser();
+  return { config, bus, projets: new ServiceProjets(config, bus), equipe };
 }
 
 /** Construit l'application HTTP (séparée du démarrage pour être testable). */
@@ -29,6 +39,12 @@ export function creerApp(deps: Dependances): Hono {
       const corps: ErreurApi = { erreur: { code: err.code, message: err.message } };
       return c.json(corps, err.statut);
     }
+    if (err instanceof z.ZodError) {
+      const corps: ErreurApi = {
+        erreur: { code: "donnees_invalides", message: z.prettifyError(err) },
+      };
+      return c.json(corps, 422);
+    }
     console.error(err);
     const corps: ErreurApi = { erreur: { code: "erreur_interne", message: err.message } };
     return c.json(corps, 500);
@@ -40,6 +56,9 @@ export function creerApp(deps: Dependances): Hono {
   });
   app.route("/api/evenements", routesEvenements(deps.bus));
   app.route("/api/projets", routesProjets(deps.projets));
+  app.route("/api/equipe", routesEquipe(deps.equipe));
+  app.route("/api/agents", routesAgents(deps.equipe));
+  app.route("/api/classes", routesClasses(deps.equipe));
 
   return app;
 }

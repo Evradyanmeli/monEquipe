@@ -13,7 +13,14 @@ interface Base<T extends string> {
 export type Evenement =
   | (Base<"projet.ajoute"> & { projet: Projet })
   | (Base<"projet.retire"> & { projetId: string })
-  | (Base<"projet.modifie"> & { projet: Projet });
+  | (Base<"projet.modifie"> & { projet: Projet })
+  | (Base<"equipe.modifiee"> & {
+      cible: "depot" | "gammes" | "classe" | "agent";
+      /** Identifiant de la classe ou de l'agent concerné. */
+      cibleId?: string;
+      /** `false` si l'élément a été supprimé. */
+      existe?: boolean;
+    });
 
 export type TypeEvenement = Evenement["type"];
 

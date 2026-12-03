@@ -83,9 +83,22 @@ export interface Classe extends ConfigClasse {
 }
 
 /** Réglages qu'un agent peut redéfinir par rapport à sa classe. */
-export type Surcharges = Partial<
-  Pick<ConfigClasse, "modele" | "temperature" | "outils" | "permissions" | "limites">
->;
+export interface Surcharges {
+  modele?: ChoixModele;
+  temperature?: number;
+  outils?: Outil[];
+  permissions?: Partial<Permissions>;
+  limites?: Partial<Limites>;
+}
+
+/** Contenu de `equipe.json` à la racine du dépôt d'expérience. */
+export interface ConfigEquipe {
+  version: 1;
+  /** Modèle réel de chaque gamme (« fournisseur/modèle ») ; `null` tant qu'il n'est pas choisi. */
+  gammes: Record<Gamme, string | null>;
+  /** Commandes shell qui demandent toujours une confirmation. */
+  commandes_a_confirmer: string[];
+}
 
 /** Contenu de `agents/<id>.json`. */
 export interface ConfigAgent {
@@ -106,7 +119,10 @@ export interface AgentResolu {
   /** Leçons propres à cet agent. */
   lecons: string;
   actif: boolean;
-  modele: RefModele;
+  /** Choix exprimé (gamme ou modèle précis), après héritage. */
+  choixModele: ChoixModele;
+  /** Modèle réel ; `null` si la gamme n'est pas encore associée à un modèle. */
+  modele: RefModele | null;
   temperature: number;
   outils: Outil[];
   ecriture_limitee_a?: string[];
