@@ -2,7 +2,8 @@
  * Événements diffusés en temps réel à l'interface (flux SSE `/api/evenements`).
  * La liste s'enrichit au fil des étapes ; chaque événement a un `type` unique.
  */
-import type { ResumeFournisseur } from "./ia";
+import type { MessageChat } from "./chats";
+import type { EvenementIA, ResumeFournisseur } from "./ia";
 import type { Projet } from "./projets";
 
 interface Base<T extends string> {
@@ -22,7 +23,11 @@ export type Evenement =
       /** `false` si l'élément a été supprimé. */
       existe?: boolean;
     })
-  | (Base<"fournisseur.modifie"> & { fournisseur: ResumeFournisseur });
+  | (Base<"fournisseur.modifie"> & { fournisseur: ResumeFournisseur })
+  /** Message complet ajouté à un chat (le mien, ou la réponse terminée d'un agent). */
+  | (Base<"chat.message"> & { projetId: string; agent: string; message: MessageChat })
+  /** Activité en direct d'un agent qui répond (texte qui s'écrit, outils, statut). */
+  | (Base<"chat.direct"> & { projetId: string; agent: string; evenement: EvenementIA });
 
 export type TypeEvenement = Evenement["type"];
 

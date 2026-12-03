@@ -1,10 +1,12 @@
 import type { ErreurApi, EtatSante } from "@monequipe/commun";
 import { Hono } from "hono";
 import { z } from "zod";
+import { routesChats } from "./api/chats";
 import { routesAgents, routesClasses, routesEquipe } from "./api/equipe";
 import { routesEvenements } from "./api/evenements";
 import { routesFournisseurs } from "./api/fournisseurs";
 import { routesProjets } from "./api/projets";
+import { ServiceChats } from "./chats/serviceChats";
 import type { ConfigLocale } from "./config/configLocale";
 import { cheminCatalogueParDefaut } from "./equipe/depot";
 import { ServiceEquipe } from "./equipe/serviceEquipe";
@@ -21,6 +23,7 @@ export interface Dependances {
   equipe: ServiceEquipe;
   /** Outil d'IA ; créé arrêté, démarré par `piloterIA` au lancement du serveur. */
   ia: FournisseurIA;
+  chats: ServiceChats;
 }
 
 /** Assemble les services à partir de la configuration locale. */
@@ -36,7 +39,9 @@ export async function creerDependances(
   const bus = new BusEvenements();
   const equipe = new ServiceEquipe(config, bus, catalogue);
   await equipe.initialiser();
-  return { config, bus, projets: new ServiceProjets(config, bus), equipe, ia };
+  const projets = new ServiceProjets(config, bus);
+  const chats = new ServiceChats(projets, equipe, ia, bus);
+  return { config, bus, projets, equipe, ia, chats };
 }
 
 /** Construit l'application HTTP (séparée du démarrage pour être testable). */
@@ -66,6 +71,7 @@ export function creerApp(deps: Dependances): Hono {
   });
   app.route("/api/evenements", routesEvenements(deps.bus));
   app.route("/api/projets", routesProjets(deps.projets));
+  app.route("/api/projets", routesChats(deps.chats));
   app.route("/api/equipe", routesEquipe(deps.equipe));
   app.route("/api/agents", routesAgents(deps.equipe));
   app.route("/api/classes", routesClasses(deps.equipe));

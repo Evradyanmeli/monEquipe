@@ -135,6 +135,8 @@ C'est **toute l'expérience accumulée** de l'équipe. C'est le dépôt qu'on cl
     sessions.json                 identifiants des sessions opencode
 ```
 
+**Chats (S1-13)** : une session opencode par agent et par projet. Mon message est écrit dans `chats/<agent>.jsonl` dès qu'il est envoyé ; la réponse de l'agent y est écrite **une fois terminée**, en une seule ligne : texte complet, modèle utilisé, outils (résumés), fichiers touchés (relatifs au projet), tokens et coût cumulés sur tous les appels au modèle de la réponse, durée, interruption ou erreur. Pendant la réponse, l'interface reçoit l'activité en direct par le flux SSE (`chat.direct`), puis le message complet (`chat.message`). Un seul message à la fois par chat : un deuxième envoi pendant une réponse est refusé (409). Si opencode refuse le message (pas démarré, modèle absent), l'échec est noté dans l'historique.
+
 ### 3.3 Configuration locale de la machine (jamais versionnée)
 
 ```
@@ -736,8 +738,8 @@ GET    /api/projets/:id/arbre?chemin=...
 GET    /api/projets/:id/fichier?chemin=...
 POST   /api/projets/:id/cloturer
 
-GET    /api/projets/:id/chats/:agent
-POST   /api/projets/:id/chats/:agent           (envoyer un message)
+GET    /api/projets/:id/chats/:agent           (historique + réponse en cours ?)
+POST   /api/projets/:id/chats/:agent           (envoyer un message → 202)
 POST   /api/projets/:id/chats/:agent/interrompre
 
 GET    /api/projets/:id/taches      POST   /api/projets/:id/taches
