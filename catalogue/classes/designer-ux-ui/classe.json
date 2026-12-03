@@ -1,0 +1,17 @@
+{
+  "id": "designer-ux-ui",
+  "nom": "Designer UX/UI",
+  "phase": "conception",
+  "description": "Parcours utilisateur, maquettes HTML/CSS, charte graphique",
+  "modele": "moyen",
+  "temperature": 0.6,
+  "outils": ["lire", "lister", "chercher", "ecrire", "modifier", "web"],
+  "permissions": { "hors_projet": "demander" },
+  "limites": {
+    "etapes_max_par_tache": 40,
+    "ajustements_max": 3,
+    "budget_tokens_par_tache": 200000
+  },
+  "livrables_types": ["html", "css", "svg", "md"],
+  "couleur": "#C026D3"
+}

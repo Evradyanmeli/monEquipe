@@ -21,7 +21,6 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 - [ ] **S1-01** · Types partagés · S
 - [ ] **S1-02** · Configuration locale de la machine · S
 - [ ] **S1-03** · Bus d'événements + SSE · S
-- [ ] **S1-04** · Rédiger le catalogue : `protocole.md` + 14 classes · M *(sans dépendance technique, à mener en parallèle ; tenir compte du poids des outils, voir [spikes.md](spikes.md))*
 - [ ] **S1-11** · Créer / ajouter un projet, `.monequipe/` · M
 
 ## 🟨 En cours
@@ -30,7 +29,7 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 
 ## 🟪 En revue
 
-*(vide)*
+- [ ] **S1-04** · Catalogue : `protocole.md` + 4 classes témoins (master, designer, dev backend, testeur) à valider ; les 10 autres suivront le style retenu · M
 
 ## 🟩 Fait
 

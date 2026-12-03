@@ -1,0 +1,17 @@
+{
+  "id": "developpeur-backend",
+  "nom": "Développeur backend",
+  "phase": "realisation",
+  "description": "API, logique métier, accès aux données, tests",
+  "modele": "moyen",
+  "temperature": 0.2,
+  "outils": ["lire", "lister", "chercher", "ecrire", "modifier", "shell", "web"],
+  "permissions": { "hors_projet": "demander" },
+  "limites": {
+    "etapes_max_par_tache": 60,
+    "ajustements_max": 3,
+    "budget_tokens_par_tache": 300000
+  },
+  "livrables_types": ["code", "md"],
+  "couleur": "#16A34A"
+}

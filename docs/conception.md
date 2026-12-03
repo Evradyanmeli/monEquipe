@@ -726,9 +726,10 @@ monEquipe/
   package.json                    npm workspaces
   docs/
   catalogue/                      classes fournies par défaut
-    master/ame.md, classe.json
-    designer-ux-ui/...
     protocole.md
+    classes/
+      master/ame.md, classe.json
+      designer-ux-ui/...
   packages/
     commun/                       types partagés (Classe, Agent, Tache, Evenement...)
   apps/
@@ -786,7 +787,7 @@ Chaque étape est utilisable seule avant de passer à la suivante.
 
 ## Annexe A : classe Master
 
-### `catalogue/master/ame.md`
+### `catalogue/classes/master/ame.md`
 
 ```markdown
 # Master (chef de projet)
@@ -833,7 +834,7 @@ valider la composition de l'équipe, trancher une décision qui change les objec
 ou débloquer une tâche que l'équipe ne peut pas résoudre.
 ```
 
-### `catalogue/master/classe.json`
+### `catalogue/classes/master/classe.json`
 
 ```json
 {
@@ -855,7 +856,7 @@ ou débloquer une tâche que l'équipe ne peut pas résoudre.
 
 ## Annexe B : classe Designer UX/UI
 
-### `catalogue/designer-ux-ui/ame.md`
+### `catalogue/classes/designer-ux-ui/ame.md`
 
 ```markdown
 # Designer UX/UI
@@ -899,7 +900,7 @@ directement exploitables par les développeurs.
   je ne repars pas de zéro.
 ```
 
-### `catalogue/designer-ux-ui/classe.json`
+### `catalogue/classes/designer-ux-ui/classe.json`
 
 ```json
 {
