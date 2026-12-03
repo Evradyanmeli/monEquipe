@@ -1,7 +1,7 @@
 # monEquipe : kanban
 
 > Suivi au jour le jour du [plan de réalisation](plan-realisation.md). Le détail de chaque carte (dépendances, critère « fini quand ») est dans le plan.
-> Dernière mise à jour : 2026-12-03
+> Dernière mise à jour : 2026-12-03 (fin de l'étape 0)
 
 ## Règles
 
@@ -18,8 +18,11 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 
 ## 🟦 Prêt
 
-- [ ] **P0-01** · Initialiser git, `.gitignore`, README · S
-- [ ] **S1-04** · Rédiger le catalogue : `protocole.md` + 14 classes · M *(sans dépendance technique, à mener en parallèle)*
+- [ ] **S1-01** · Types partagés · S
+- [ ] **S1-02** · Configuration locale de la machine · S
+- [ ] **S1-03** · Bus d'événements + SSE · S
+- [ ] **S1-04** · Rédiger le catalogue : `protocole.md` + 14 classes · M *(sans dépendance technique, à mener en parallèle ; tenir compte du poids des outils, voir [spikes.md](spikes.md))*
+- [ ] **S1-11** · Créer / ajouter un projet, `.monequipe/` · M
 
 ## 🟨 En cours
 
@@ -34,24 +37,17 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 - [x] **D-01** · Objectif enrichi : [objectif-enrichi.md](objectif-enrichi.md)
 - [x] **D-02** · Conception : [conception.md](conception.md)
 - [x] **D-03** · Plan de réalisation et kanban
+- [x] **P0-01** · Initialiser git, `.gitignore`, README
+- [x] **P0-02** · Monorepo, TypeScript, Biome, Vitest, scripts
+- [x] **P0-03** · Spike A : piloter opencode depuis Node ✅ ([spikes.md](spikes.md))
+- [x] **P0-04** · Spike B : un serveur MCP par agent ✅
+- [x] **P0-05** · Spike C : changement de configuration et de modèle ✅
 
 ---
 
 ## ⬜ Backlog
 
-### Étape 0 : Préparation et levée des risques
-
-- [ ] **P0-02** · Monorepo, TypeScript, Biome, Vitest, scripts · M
-- [ ] **P0-03** · Spike A : piloter opencode depuis Node · M
-- [ ] **P0-04** · Spike B : un serveur MCP par agent · M
-- [ ] **P0-05** · Spike C : changement de configuration et de modèle · S
-
 ### Étape 1 : Socle
-
-**Fondations serveur**
-- [ ] **S1-01** · Types partagés · S
-- [ ] **S1-02** · Configuration locale de la machine · S
-- [ ] **S1-03** · Bus d'événements + SSE · S
 
 **Équipe**
 - [ ] **S1-05** · Dépôt d'expérience : créer / cloner, module git · M
@@ -64,7 +60,6 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 - [ ] **S1-10** · Composition du contexte v1 · S
 
 **Projets**
-- [ ] **S1-11** · Créer / ajouter un projet, `.monequipe/` · M
 - [ ] **S1-12** · Explorateur côté serveur + sélecteur de dossiers · M
 
 **Chats**

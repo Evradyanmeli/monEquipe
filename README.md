@@ -23,4 +23,7 @@ Les agents s'exécutent sur [opencode](https://opencode.ai), qui donne accès au
 
 ## Lancement
 
-*À venir (étape 0).*
+```bash
+npm install
+npm run dev   # orchestrateur sur :4310, interface sur http://127.0.0.1:4311
+```

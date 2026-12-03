@@ -93,7 +93,7 @@
 | S1-18 | Explorateur : arborescence du projet actif, aperçu des fichiers (code coloré, Markdown rendu, HTML affiché, images) | M | S1-17 | Je parcours un vrai projet |
 | S1-19 | Panneau équipe : liste des agents avec état, création d'un agent depuis une classe (nom + spécialisation) | S | S1-15, S1-16 | Je crée un deuxième analyste en moins d'une minute |
 | S1-20 | Vue chat : messages en direct, outils utilisés et fichiers touchés affichés de façon compacte, bouton interrompre, historique rechargé à l'ouverture | L | S1-13, S1-16 | Je discute avec un agent qui modifie un fichier du projet |
-| S1-21 | **Paramètres d'agent et de classe** : fournisseur, modèle (capacités, prix), température, outils, permissions, limites, spécialisation ; indication hérité / surchargé ; réinitialisation | M | S1-07, S1-09, S1-16 | Je passe un agent sur un autre fournisseur et son message suivant utilise le nouveau modèle |
+| S1-21 | **Paramètres d'agent et de classe** : fournisseur, modèle (capacités, prix), bouton « Tester ce modèle », température, outils, permissions, limites, spécialisation ; indication hérité / surchargé ; réinitialisation | M | S1-07, S1-09, S1-16 | Je passe un agent sur un autre fournisseur et son message suivant utilise le nouveau modèle |
 | S1-22 | Vue fournisseurs : connectés / non connectés, saisie d'une clé, correspondance des gammes puissant / moyen / léger | S | S1-09, S1-16 | Je connecte un fournisseur et je change une gamme |
 | S1-23 | Éditeur d'âme et de leçons (Markdown) pour une classe ou un agent, avec commit à l'enregistrement | S | S1-07, S1-16 | Modification visible dans l'historique git du dépôt d'expérience |
 

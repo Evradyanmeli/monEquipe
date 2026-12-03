@@ -2,7 +2,7 @@
 
 > Ce document décrit **comment** la plateforme est construite.
 > Le **quoi** et le **pourquoi** sont dans [objectif-enrichi.md](objectif-enrichi.md), qui fait référence en cas de doute.
-> Les points marqués **⚠ à valider** sont des hypothèses techniques à confirmer pendant le prototype.
+> Les hypothèses techniques de départ ont été vérifiées à l'étape 0 : voir [spikes.md](spikes.md).
 
 ---
 
@@ -179,7 +179,7 @@ Le catalogue fourni est un **point de départ** : une fois copiées dans le dép
   "description": "Parcours utilisateur, maquettes HTML/CSS, charte graphique",
   "modele": "moyen",
   "temperature": 0.6,
-  "outils": { "lecture": true, "ecriture": true, "shell": false, "web": true },
+  "outils": ["lire", "lister", "chercher", "ecrire", "modifier", "web"],
   "permissions": { "hors_projet": "demander" },
   "limites": {
     "etapes_max_par_tache": 40,
@@ -190,6 +190,8 @@ Le catalogue fourni est un **point de départ** : une fois copiées dans le dép
   "couleur": "#C026D3"
 }
 ```
+
+Les noms d'outils sont **les nôtres** (`lire`, `lister`, `chercher`, `ecrire`, `modifier`, `shell`, `web`…). L'adaptateur les traduit en outils de l'outil d'IA utilisé, et désactive tous les autres. Les outils d'équipe (MCP) sont toujours présents et n'apparaissent pas dans cette liste.
 
 ### 4.3 Fichier d'agent (`agents/<id>.json`)
 
@@ -239,6 +241,7 @@ Règles de dimensionnement :
 - **Un métier clair** : si le périmètre ne tient pas en quelques lignes, il faut deux classes.
 - **Écrire des principes, pas des procédures détaillées** : le modèle sait déjà travailler, l'âme lui dit *comment on travaille ici*.
 - Le **protocole d'équipe** (comment utiliser les outils demander/livrer/valider) n'est **pas** dans l'âme : il est dans `protocole.md`, commun à tous, pour ne pas le répéter 14 fois.
+- **Activer le moins d'outils possible.** Mesure de l'étape 0 ([spikes.md](spikes.md)) : les définitions des outils d'opencode pèsent **~8 000 tokens** par message, contre ~1 500 pour une âme. Chaque classe liste ses outils un par un dans `classe.json` (champ `outils`), et ce réglage compte davantage que la longueur de l'âme.
 
 ### 4.5 Catalogue par défaut
 
@@ -282,7 +285,9 @@ Règles de dimensionnement :
 
 **Pourquoi cet ordre** : les fournisseurs de modèles mettent en cache le **début** du contexte quand il ne change pas. En plaçant le plus stable en premier, on paie le plein tarif une seule fois, puis un tarif fortement réduit à chaque échange.
 
-**Budget indicatif** : âme ~1 500 + leçons ~1 500 + protocole ~800 + vision/mémoire ~1 500 ≈ **5 000 tokens** de contexte fixe. L'interface affiche la taille réelle de chaque partie, pour repérer ce qui grossit.
+**Budget indicatif** : âme ~1 500 + leçons ~1 500 + protocole ~800 + vision/mémoire ~1 500 ≈ **5 000 tokens** de texte, **plus les définitions des outils activés** (jusqu'à ~8 000 tokens avec tous les outils d'opencode, mesuré à l'étape 0). L'interface affiche la taille réelle de chaque partie, pour repérer ce qui grossit.
+
+Ce prompt composé **remplace** le prompt par défaut d'opencode (champ `prompt` de l'agent), au lieu de s'y ajouter. Pour les classes qui codent, les consignes utiles du prompt d'opencode (style de modification, vérification par les tests…) sont reprises dans `protocole.md` ou dans l'âme.
 
 La composition est faite par le module **Mémoire**, puis transmise à opencode via l'adaptateur (voir §12).
 
@@ -318,6 +323,8 @@ Si une session opencode est perdue (nouveau PC, nettoyage), on en crée une nouv
 
 Les messages renvoyés par opencode contiennent les **tokens et le coût** de chaque réponse. L'orchestrateur les additionne par tâche, par agent et par projet. C'est ce qui alimente les compteurs du journal et les budgets.
 
+Quand l'agent utilise des outils, un même tour produit **plusieurs** messages d'assistant, alors que `session.prompt` ne renvoie que le dernier. L'orchestrateur additionne donc les tokens de **tous** les messages du tour (via le flux d'événements ou `session.messages`).
+
 ---
 
 ## 7. Collaboration : tâches, file d'attente, audit
@@ -340,7 +347,7 @@ Ce sont les seules façons pour un agent d'agir sur l'équipe :
 
 Si `a` est une **classe** (« un développeur backend ») et pas un agent précis, l'orchestrateur choisit l'agent de cette classe **le moins chargé**.
 
-**Identification de l'appelant** : chaque agent reçoit une adresse MCP qui lui est propre (`http://localhost:<port>/mcp/<agent-id>`). L'orchestrateur sait donc toujours **qui** appelle un outil, sans faire confiance à ce que l'agent déclare. ⚠ à valider : la configuration d'un serveur MCP par agent dans opencode.
+**Identification de l'appelant** : chaque agent reçoit une adresse MCP qui lui est propre (`http://localhost:<port>/mcp/<agent-id>`). L'orchestrateur sait donc toujours **qui** appelle un outil, sans faire confiance à ce que l'agent déclare. Vérifié à l'étape 0 ([spikes.md](spikes.md), spike B).
 
 ### 7.2 Cycle de vie d'une tâche
 
@@ -556,7 +563,13 @@ Ce qui change souvent est passé **à chaque message**, donc sans redémarrage :
 - le contenu variable du contexte (leçons, vision, mémoire projet) via `system` ;
 - le **modèle** via `model: { providerID, modelID }`. Changer le modèle d'un agent dans l'interface prend effet **dès son prochain message**.
 
-Seul un changement de structure (ajout ou suppression d'un agent, changement de permissions ou d'outils) régénère la configuration et **redémarre** opencode, en attendant qu'aucune tâche ne tourne. ⚠ à valider : durée du redémarrage et reprise des sessions.
+Seul un changement de structure (ajout ou suppression d'un agent, changement de permissions ou d'outils) régénère la configuration et **redémarre** opencode, en attendant qu'aucune tâche ne tourne. Mesuré à l'étape 0 : le redémarrage prend **~0,75 s** et les sessions et leurs conversations sont conservées.
+
+**Nommage des outils d'équipe** : un serveur MCP `equipe_<agent>` par agent, donc l'agent voit des outils nommés `equipe_<agent>_demander`, `equipe_<agent>_livrer`, etc. Chaque agent a `tools: { "equipe_<autre>_*": false }` pour les autres membres (vérifié à l'étape 0).
+
+**Erreurs des fournisseurs** (constatées à l'étape 0) :
+- **Quota épuisé** : opencode **réessaie en boucle** sans renvoyer d'erreur (`session.status` de type `retry`, avec un motif comme `free_tier_limit`). L'adaptateur surveille `session.status`. Au-delà d'un délai, il interrompt la session, met la tâche en BLOQUÉE et me notifie avec le motif.
+- **Modèle refusé** : un modèle peut être listé par `provider.list()` mais refusé à l'usage (exemple : certains modèles OpenAI avec un compte ChatGPT connecté en OAuth). L'erreur arrive dans le message (`APIError`, non réessayable). La tâche est bloquée et je suis notifié.
 
 ### 12.3 Autres outils plus tard
 
@@ -658,6 +671,7 @@ Le navigateur ne peut pas ouvrir une boîte de dialogue de fichiers du système 
 
 - La liste des fournisseurs et des modèles vient d'opencode (`provider.list()`). Les fournisseurs **non connectés** apparaissent grisés avec un bouton « Connecter » qui ouvre la saisie de la clé d'API.
 - Les modèles qui **ne savent pas utiliser d'outils** sont signalés, car un agent sans outils ne peut ni modifier de fichiers ni collaborer.
+- Un bouton **« Tester ce modèle »** envoie un message minimal avant l'enregistrement. Il détecte les modèles listés mais refusés par le compte, ou dont le quota est épuisé. Le résultat est mémorisé et affiché à côté du modèle (✅ / ❌ + motif).
 - Chaque champ indique s'il est **hérité de la classe** ou **surchargé** pour cet agent ; ⟲ revient à la valeur de la classe.
 - L'enregistrement modifie `agents/<id>.json` (ou `classe.json` pour une classe) et fait un commit dans le dépôt d'expérience.
 - Un changement de modèle s'applique au **prochain message** de l'agent ; une tâche en cours se termine avec l'ancien modèle.
@@ -760,8 +774,8 @@ Chaque étape est utilisable seule avant de passer à la suivante.
 
 | Sujet | Risque | Piste |
 |---|---|---|
-| **Un serveur MCP par agent** dans opencode | La configuration par agent des outils MCP ne se comporte pas comme prévu | Alternative : un seul serveur MCP et un paramètre d'identité vérifié par l'orchestrateur à partir de la session active. À tester dès l'étape 2 |
-| **Redémarrage d'opencode** quand l'équipe change | Interruption des sessions en cours | Ne redémarrer que quand aucune tâche ne tourne, ou passer modèle/outils au niveau du message |
+| **Quotas et modèles refusés** | Une tâche reste bloquée en réessais, ou échoue sur un modèle non autorisé | Surveillance de `session.status`, délai max en `retry`, blocage + notification ; bouton « Tester ce modèle » (§12.2, §14.4) |
+| **Poids des outils** | ~8 000 tokens par message si tous les outils sont activés | Liste d'outils minimale par classe ; taille du contexte affichée (§4.4, §5) |
 | **Deux agents sur les mêmes fichiers** | Modifications qui s'écrasent | v1 : chaque tâche déclare les dossiers qu'elle touche, le planificateur évite les chevauchements. Plus tard : un **worktree git par agent** et fusion à la validation |
 | **Qualité de l'audit du master** | Audit superficiel ou trop sévère | Grille d'audit explicite dans l'âme du master ; statistiques de refus ; ajustement par leçons |
 | **Leçons qui se contredisent** | Comportement incohérent | Consolidation régulière, numérotation, historique git |
@@ -829,7 +843,7 @@ ou débloquer une tâche que l'équipe ne peut pas résoudre.
   "description": "Vision, découpage, répartition, audit des livrables, rétrospective",
   "modele": "puissant",
   "temperature": 0.3,
-  "outils": { "lecture": true, "ecriture": true, "shell": false, "web": false },
+  "outils": ["lire", "lister", "chercher", "ecrire", "modifier"],
   "ecriture_limitee_a": [".monequipe/", "docs/"],
   "permissions": { "hors_projet": "demander" },
   "limites": { "etapes_max_par_tache": 30, "ajustements_max": 3, "budget_tokens_par_tache": 150000 },
@@ -895,7 +909,7 @@ directement exploitables par les développeurs.
   "description": "Parcours utilisateur, maquettes HTML/CSS, charte graphique",
   "modele": "moyen",
   "temperature": 0.6,
-  "outils": { "lecture": true, "ecriture": true, "shell": false, "web": true },
+  "outils": ["lire", "lister", "chercher", "ecrire", "modifier", "web"],
   "permissions": { "hors_projet": "demander" },
   "limites": { "etapes_max_par_tache": 40, "ajustements_max": 3, "budget_tokens_par_tache": 200000 },
   "livrables_types": ["html", "css", "svg", "md"],
