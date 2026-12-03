@@ -29,7 +29,7 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 
 ## 🟪 En revue
 
-- [ ] **S1-04** · Catalogue : `protocole.md` + 4 classes témoins (master, designer, dev backend, testeur) à valider ; les 10 autres suivront le style retenu · M
+*(vide)*
 
 ## 🟩 Fait
 
@@ -41,6 +41,7 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 - [x] **P0-03** · Spike A : piloter opencode depuis Node ✅ ([spikes.md](spikes.md))
 - [x] **P0-04** · Spike B : un serveur MCP par agent ✅
 - [x] **P0-05** · Spike C : changement de configuration et de modèle ✅
+- [x] **S1-04** · Catalogue : `protocole.md` + 14 classes ([catalogue/](../catalogue/))
 
 ---
 

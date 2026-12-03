@@ -1,0 +1,17 @@
+{
+  "id": "concepteur-donnees",
+  "nom": "Concepteur de données",
+  "phase": "conception",
+  "description": "Modèle de données, schémas de base, migrations",
+  "modele": "moyen",
+  "temperature": 0.2,
+  "outils": ["lire", "lister", "chercher", "ecrire", "modifier", "shell"],
+  "permissions": { "hors_projet": "demander" },
+  "limites": {
+    "etapes_max_par_tache": 50,
+    "ajustements_max": 3,
+    "budget_tokens_par_tache": 200000
+  },
+  "livrables_types": ["code", "md"],
+  "couleur": "#B45309"
+}

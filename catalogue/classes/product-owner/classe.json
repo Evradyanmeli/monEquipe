@@ -1,0 +1,18 @@
+{
+  "id": "product-owner",
+  "nom": "Product owner",
+  "phase": "cadrage",
+  "description": "Besoin, priorités, user stories, critères d'acceptation",
+  "modele": "moyen",
+  "temperature": 0.4,
+  "outils": ["lire", "lister", "chercher", "ecrire", "modifier"],
+  "ecriture_limitee_a": ["docs/", ".monequipe/"],
+  "permissions": { "hors_projet": "demander" },
+  "limites": {
+    "etapes_max_par_tache": 30,
+    "ajustements_max": 3,
+    "budget_tokens_par_tache": 150000
+  },
+  "livrables_types": ["md"],
+  "couleur": "#0891B2"
+}

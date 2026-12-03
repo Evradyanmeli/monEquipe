@@ -1,0 +1,18 @@
+{
+  "id": "analyste",
+  "nom": "Analyste métier / fonctionnel",
+  "phase": "cadrage",
+  "description": "Analyse du besoin, règles de gestion, spécifications fonctionnelles",
+  "modele": "moyen",
+  "temperature": 0.3,
+  "outils": ["lire", "lister", "chercher", "ecrire", "modifier", "web"],
+  "ecriture_limitee_a": ["docs/", ".monequipe/"],
+  "permissions": { "hors_projet": "demander" },
+  "limites": {
+    "etapes_max_par_tache": 40,
+    "ajustements_max": 3,
+    "budget_tokens_par_tache": 200000
+  },
+  "livrables_types": ["md"],
+  "couleur": "#0D9488"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "architecte",
+  "nom": "Architecte logiciel",
+  "phase": "conception",
+  "description": "Architecture, choix techniques, découpage en composants, décisions (ADR)",
+  "modele": "puissant",
+  "temperature": 0.3,
+  "outils": ["lire", "lister", "chercher", "ecrire", "modifier", "web"],
+  "permissions": { "hors_projet": "demander" },
+  "limites": {
+    "etapes_max_par_tache": 40,
+    "ajustements_max": 3,
+    "budget_tokens_par_tache": 200000
+  },
+  "livrables_types": ["md", "code"],
+  "couleur": "#7C3AED"
+}

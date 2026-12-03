@@ -1,0 +1,18 @@
+{
+  "id": "relecteur-code",
+  "nom": "Relecteur de code",
+  "phase": "qualite",
+  "description": "Revue de code, qualité, respect des conventions",
+  "modele": "moyen",
+  "temperature": 0.1,
+  "outils": ["lire", "lister", "chercher", "ecrire", "shell"],
+  "ecriture_limitee_a": ["docs/revues/"],
+  "permissions": { "hors_projet": "demander" },
+  "limites": {
+    "etapes_max_par_tache": 40,
+    "ajustements_max": 3,
+    "budget_tokens_par_tache": 200000
+  },
+  "livrables_types": ["md"],
+  "couleur": "#4B5563"
+}

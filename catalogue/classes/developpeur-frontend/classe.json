@@ -1,0 +1,17 @@
+{
+  "id": "developpeur-frontend",
+  "nom": "Développeur frontend",
+  "phase": "realisation",
+  "description": "Interfaces, intégration des maquettes, appels aux API",
+  "modele": "moyen",
+  "temperature": 0.2,
+  "outils": ["lire", "lister", "chercher", "ecrire", "modifier", "shell", "web"],
+  "permissions": { "hors_projet": "demander" },
+  "limites": {
+    "etapes_max_par_tache": 60,
+    "ajustements_max": 3,
+    "budget_tokens_par_tache": 300000
+  },
+  "livrables_types": ["code", "md"],
+  "couleur": "#DB2777"
+}

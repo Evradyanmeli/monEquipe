@@ -250,13 +250,13 @@ Règles de dimensionnement :
 | `master` | Master (chef de projet) | puissant | non | Ne produit pas, organise et audite |
 | `product-owner` | Product owner | moyen | non | |
 | `analyste` | Analyste métier / fonctionnel | moyen | non | |
-| `architecte` | Architecte logiciel | puissant | oui (lecture) | |
+| `architecte` | Architecte logiciel | puissant | non | Écrit des ADR et, si besoin, un squelette |
 | `designer-ux-ui` | Designer UX/UI | moyen | non | Livre du HTML/CSS/SVG |
 | `concepteur-donnees` | Concepteur de données | moyen | oui | |
 | `developpeur-frontend` | Développeur frontend | moyen | oui | |
 | `developpeur-backend` | Développeur backend | moyen | oui | |
 | `testeur-qa` | Testeur / QA | moyen | oui | |
-| `relecteur-code` | Relecteur de code | moyen | oui (lecture) | |
+| `relecteur-code` | Relecteur de code | moyen | oui | Lance tests et linter ; n'écrit que dans `docs/revues/` |
 | `devsecops` | DevSecOps | moyen | oui | |
 | `devops` | DevOps | moyen | oui | |
 | `sre` | SRE / exploitation | léger | oui | |
@@ -385,6 +385,16 @@ Si `a` est une **classe** (« un développeur backend ») et pas un agent préci
 Le master audite **avant** le demandeur : le demandeur ne perd pas de temps sur un livrable non conforme, et le master garde la vue d'ensemble.
 
 Les tâches que **je** confie directement à un agent suivent le même cycle, avec moi comme demandeur.
+
+**Commits** : les agents ne commitent pas eux-mêmes (règle du protocole). Quand une tâche passe à TERMINÉE, **la plateforme** commite les fichiers qu'elle a modifiés, avec un message qui cite la tâche et l'agent :
+
+```
+feat(T-012): maquette de la page de connexion
+
+Agent : Léa (Designer UX/UI) · Demandeur : Front-1
+```
+
+L'historique git du projet suit ainsi le tableau des tâches, et chaque commit se rattache à une tâche du journal.
 
 ### 7.3 Priorités et planification
 

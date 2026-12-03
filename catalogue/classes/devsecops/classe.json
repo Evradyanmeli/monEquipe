@@ -1,0 +1,17 @@
+{
+  "id": "devsecops",
+  "nom": "DevSecOps",
+  "phase": "securite",
+  "description": "Analyse de sécurité, dépendances, secrets, durcissement",
+  "modele": "moyen",
+  "temperature": 0.1,
+  "outils": ["lire", "lister", "chercher", "ecrire", "modifier", "shell", "web"],
+  "permissions": { "hors_projet": "demander" },
+  "limites": {
+    "etapes_max_par_tache": 50,
+    "ajustements_max": 3,
+    "budget_tokens_par_tache": 250000
+  },
+  "livrables_types": ["md", "code", "config"],
+  "couleur": "#DC2626"
+}
