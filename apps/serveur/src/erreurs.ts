@@ -1,0 +1,11 @@
+/** Erreur prévue, avec un code stable et le statut HTTP à renvoyer. */
+export class ErreurMetier extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+    readonly statut: 400 | 404 | 409 | 422 = 400,
+  ) {
+    super(message);
+    this.name = "ErreurMetier";
+  }
+}

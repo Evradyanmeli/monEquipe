@@ -18,10 +18,9 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 
 ## 🟦 Prêt
 
-- [ ] **S1-01** · Types partagés · S
-- [ ] **S1-02** · Configuration locale de la machine · S
-- [ ] **S1-03** · Bus d'événements + SSE · S
-- [ ] **S1-11** · Créer / ajouter un projet, `.monequipe/` · M
+- [ ] **S1-05** · Dépôt d'expérience : créer / cloner, module git · M
+- [ ] **S1-12** · Explorateur côté serveur + sélecteur de dossiers · M
+- [ ] **S1-16** · Squelette web, SSE, thème · M
 
 ## 🟨 En cours
 
@@ -42,6 +41,10 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 - [x] **P0-04** · Spike B : un serveur MCP par agent ✅
 - [x] **P0-05** · Spike C : changement de configuration et de modèle ✅
 - [x] **S1-04** · Catalogue : `protocole.md` + 14 classes ([catalogue/](../catalogue/))
+- [x] **S1-01** · Types partagés ([packages/commun/](../packages/commun/src/))
+- [x] **S1-02** · Configuration locale de la machine
+- [x] **S1-03** · Bus d'événements + SSE `/api/evenements`
+- [x] **S1-11** · Créer / ajouter un projet, `.monequipe/` (routes `/api/projets`)
 
 ---
 
@@ -50,7 +53,6 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 ### Étape 1 : Socle
 
 **Équipe**
-- [ ] **S1-05** · Dépôt d'expérience : créer / cloner, module git · M
 - [ ] **S1-06** · Registre et héritage classe → agent · M
 - [ ] **S1-07** · CRUD classes et agents + commits · M
 
@@ -59,16 +61,12 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 - [ ] **S1-09** · Fournisseurs et modèles, clés d'API · S
 - [ ] **S1-10** · Composition du contexte v1 · S
 
-**Projets**
-- [ ] **S1-12** · Explorateur côté serveur + sélecteur de dossiers · M
-
 **Chats**
 - [ ] **S1-13** · Chat avec un agent, historique JSONL · L
 - [ ] **S1-14** · Reprise d'une session perdue · M
 - [ ] **S1-15** · Routes API de l'étape 1 · M
 
 **Interface**
-- [ ] **S1-16** · Squelette web, SSE, thème · M
 - [ ] **S1-17** · Panneau projets · M
 - [ ] **S1-18** · Explorateur et aperçu des fichiers · M
 - [ ] **S1-19** · Panneau équipe, création d'agent · S
