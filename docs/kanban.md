@@ -18,7 +18,8 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 
 ## 🟦 Prêt
 
-- [ ] **S1-05** · Dépôt d'expérience : créer / cloner, module git · M
+- [ ] **S1-08** · Interface `FournisseurIA` + adaptateur opencode · L
+- [ ] **S1-10** · Composition du contexte v1 · S
 - [ ] **S1-12** · Explorateur côté serveur + sélecteur de dossiers · M
 - [ ] **S1-16** · Squelette web, SSE, thème · M
 
@@ -45,6 +46,9 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 - [x] **S1-02** · Configuration locale de la machine
 - [x] **S1-03** · Bus d'événements + SSE `/api/evenements`
 - [x] **S1-11** · Créer / ajouter un projet, `.monequipe/` (routes `/api/projets`)
+- [x] **S1-05** · Dépôt d'expérience : créer / cloner, commits et tags (routes `/api/equipe`)
+- [x] **S1-06** · Registre et héritage classe → agent
+- [x] **S1-07** · Gestion des classes, agents et gammes + commits (routes `/api/classes`, `/api/agents`)
 
 ---
 
@@ -52,14 +56,8 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 
 ### Étape 1 : Socle
 
-**Équipe**
-- [ ] **S1-06** · Registre et héritage classe → agent · M
-- [ ] **S1-07** · CRUD classes et agents + commits · M
-
 **Moteur d'IA**
-- [ ] **S1-08** · Interface `FournisseurIA` + adaptateur opencode · L
 - [ ] **S1-09** · Fournisseurs et modèles, clés d'API · S
-- [ ] **S1-10** · Composition du contexte v1 · S
 
 **Chats**
 - [ ] **S1-13** · Chat avec un agent, historique JSONL · L

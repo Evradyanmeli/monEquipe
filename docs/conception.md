@@ -520,7 +520,8 @@ Changer de projet en cours de route est possible : les tâches de l'ancien proje
 
 ## 11. Dépôt d'expérience de l'équipe
 
-- Initialisé au **premier lancement** : la plateforme crée `~/monequipe-equipe/`, y copie le catalogue de classes et fait le premier commit (`v0-catalogue`).
+- Initialisé au **premier lancement** : la plateforme crée `~/monequipe-equipe/`, y copie le catalogue de classes, crée **un agent par classe** (même nom que la classe, pour que l'équipe soit utilisable tout de suite ; on peut ensuite les renommer, en ajouter ou en supprimer), puis fait le premier commit et pose le tag `v0-catalogue`.
+- Les **gammes** (puissant / moyen / léger) ne sont associées à aucun modèle à la création : on les règle depuis l'interface. Tant qu'une gamme est vide, les agents qui l'utilisent n'ont pas de modèle et ne peuvent pas répondre.
 - Je configure son **dépôt distant** (GitHub, GitLab… privé) depuis l'interface.
 - **Commits automatiques** à chaque validation de leçon ou modification d'âme (message explicite : `lecon(designer-ux-ui): vérifier la charte avant de concevoir`).
 - **Tag et push** à chaque clôture de projet.
