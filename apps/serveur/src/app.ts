@@ -9,6 +9,8 @@ import { cheminCatalogueParDefaut } from "./equipe/depot";
 import { ServiceEquipe } from "./equipe/serviceEquipe";
 import { ErreurMetier } from "./erreurs";
 import { BusEvenements } from "./evenements/bus";
+import type { FournisseurIA } from "./ia/fournisseur";
+import { FournisseurOpencode } from "./ia/opencode/adaptateur";
 import { ServiceProjets } from "./projets/serviceProjets";
 
 export interface Dependances {
@@ -16,17 +18,24 @@ export interface Dependances {
   bus: BusEvenements;
   projets: ServiceProjets;
   equipe: ServiceEquipe;
+  /** Outil d'IA ; créé arrêté, démarré par `piloterIA` au lancement du serveur. */
+  ia: FournisseurIA;
 }
 
 /** Assemble les services à partir de la configuration locale. */
 export async function creerDependances(
   config: ConfigLocale,
   catalogue = cheminCatalogueParDefaut(),
+  ia: FournisseurIA = new FournisseurOpencode({
+    ...(process.env.MONEQUIPE_PORT_OPENCODE
+      ? { port: Number(process.env.MONEQUIPE_PORT_OPENCODE) }
+      : {}),
+  }),
 ): Promise<Dependances> {
   const bus = new BusEvenements();
   const equipe = new ServiceEquipe(config, bus, catalogue);
   await equipe.initialiser();
-  return { config, bus, projets: new ServiceProjets(config, bus), equipe };
+  return { config, bus, projets: new ServiceProjets(config, bus), equipe, ia };
 }
 
 /** Construit l'application HTTP (séparée du démarrage pour être testable). */
@@ -51,7 +60,7 @@ export function creerApp(deps: Dependances): Hono {
   });
 
   app.get("/api/sante", (c) => {
-    const etat: EtatSante = { ok: true, version: "0.0.0", demarreLe };
+    const etat: EtatSante = { ok: true, version: "0.0.0", demarreLe, ia: deps.ia.etat() };
     return c.json(etat);
   });
   app.route("/api/evenements", routesEvenements(deps.bus));

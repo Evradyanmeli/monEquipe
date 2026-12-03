@@ -1,7 +1,7 @@
 # monEquipe : kanban
 
 > Suivi au jour le jour du [plan de réalisation](plan-realisation.md). Le détail de chaque carte (dépendances, critère « fini quand ») est dans le plan.
-> Dernière mise à jour : 2026-12-03 (fin de l'étape 0)
+> Dernière mise à jour : 2026-12-03 (étape 1 : moteur d'IA branché)
 
 ## Règles
 
@@ -18,8 +18,8 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 
 ## 🟦 Prêt
 
-- [ ] **S1-08** · Interface `FournisseurIA` + adaptateur opencode · L
-- [ ] **S1-10** · Composition du contexte v1 · S
+- [ ] **S1-13** · Chat avec un agent, historique JSONL · L
+- [ ] **S1-09** · Fournisseurs et modèles, clés d'API · S
 - [ ] **S1-12** · Explorateur côté serveur + sélecteur de dossiers · M
 - [ ] **S1-16** · Squelette web, SSE, thème · M
 
@@ -49,6 +49,8 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 - [x] **S1-05** · Dépôt d'expérience : créer / cloner, commits et tags (routes `/api/equipe`)
 - [x] **S1-06** · Registre et héritage classe → agent
 - [x] **S1-07** · Gestion des classes, agents et gammes + commits (routes `/api/classes`, `/api/agents`)
+- [x] **S1-10** · Composition du contexte v1 (~1 700 tokens par classe, mesuré)
+- [x] **S1-08** · Interface `FournisseurIA` + adaptateur opencode (testé contre un vrai `opencode serve`)
 
 ---
 
@@ -56,11 +58,7 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 
 ### Étape 1 : Socle
 
-**Moteur d'IA**
-- [ ] **S1-09** · Fournisseurs et modèles, clés d'API · S
-
 **Chats**
-- [ ] **S1-13** · Chat avec un agent, historique JSONL · L
 - [ ] **S1-14** · Reprise d'une session perdue · M
 - [ ] **S1-15** · Routes API de l'étape 1 · M
 

@@ -287,6 +287,8 @@ Règles de dimensionnement :
 
 **Budget indicatif** : âme ~1 500 + leçons ~1 500 + protocole ~800 + vision/mémoire ~1 500 ≈ **5 000 tokens** de texte, **plus les définitions des outils activés** (jusqu'à ~8 000 tokens avec tous les outils d'opencode, mesuré à l'étape 0). L'interface affiche la taille réelle de chaque partie, pour repérer ce qui grossit.
 
+**Mesuré** (S1-10) : avec le catalogue fourni et sans leçons, le contexte composé pèse **~1 700 tokens** selon la classe, dont ~1 050 pour le protocole. Une partie sans contenu utile (fichier de leçons vide, pas de spécialisation) est omise. Le contexte ne contient ni date ni heure, pour rester identique d'un message à l'autre. Constaté avec `openai/gpt-5.6-luna` : dès le deuxième message d'un tour, ~2 400 tokens sont lus depuis le cache.
+
 Ce prompt composé **remplace** le prompt par défaut d'opencode (champ `prompt` de l'agent), au lieu de s'y ajouter. Pour les classes qui codent, les consignes utiles du prompt d'opencode (style de modification, vérification par les tests…) sont reprises dans `protocole.md` ou dans l'âme.
 
 La composition est faite par le module **Mémoire**, puis transmise à opencode via l'adaptateur (voir §12).
@@ -538,18 +540,22 @@ Le reste de l'orchestrateur ne parle qu'à cette interface :
 
 ```ts
 interface FournisseurIA {
-  demarrer(equipe: DefinitionEquipe): Promise<void>
+  etat(): EtatFournisseurIA                     // arrêté, démarrage, prêt, erreur
+  demarrer(def: DefinitionEquipe): Promise<void>
+  reconfigurer(def: DefinitionEquipe): Promise<void>  // redémarre seulement si la config change
   arreter(): Promise<void>
 
-  creerSession(agent: AgentResolu, dossier: string, titre: string): Promise<string>
-  envoyer(session: string, message: string, ctx: ContexteCompose): Promise<void>
-  interrompre(session: string): Promise<void>
+  creerSession(agent: AgentResolu, dossier: string, titre: string): Promise<RefSession>
+  sessionExiste(session: RefSession): Promise<boolean>
+  envoyer(session: RefSession, envoi: { agent, contexte, message }): Promise<void>
+  interrompre(session: RefSession): Promise<void>
 
-  evenements(): AsyncIterable<EvenementIA>      // texte, outil, fichier, fin, coût
-  repondrePermission(session: string, id: string, ok: boolean): Promise<void>
-  modelesDisponibles(): Promise<Modele[]>
+  abonner(ecouteur: (e: EvenementIA) => void): () => void
+  // texte, outil (+ fichiers écrits), statut, message_termine (tokens, coût), permission, erreur, fin
 }
 ```
+
+`envoyer` rend la main dès que le message est accepté ; la réponse arrive par les événements, jusqu'à `fin`. Viendront ensuite `repondrePermission` (S2-13) et les fournisseurs et modèles disponibles (S1-09).
 
 ### 12.2 Implémentation opencode
 
@@ -568,13 +574,32 @@ Correspondance avec ce que l'API d'opencode propose (SDK `@opencode-ai/sdk`, ver
 | Fournisseurs et modèles disponibles | `provider.list()` : tous les fournisseurs, ceux qui sont connectés, et pour chaque modèle ses capacités (outils, raisonnement, images) et son prix |
 | Connecter un fournisseur | `auth.set({ path: { id }, body })` : la clé est stockée par opencode, jamais par nous |
 
-**Génération de la configuration** : à partir des classes et des agents, l'adaptateur produit un `agent.<id>` par agent (permissions, outils, limites) et un serveur MCP par agent.
+**Génération de la configuration** : à partir des classes et des agents, l'adaptateur produit un `agent.equipe-<id>` par agent (permissions, outils, limites) et un serveur MCP par agent. Le préfixe évite d'écraser les agents natifs d'opencode (`build`, `plan`…).
+
+**Outils et permissions** (vérifié sur opencode 1.19.6) : tout passe par les règles `permission`, où la **dernière règle qui correspond l'emporte**. L'adaptateur écrit d'abord `"*": "deny"`, puis ouvre les permissions de chaque outil de la classe :
+
+| Outil neutre | Permissions opencode |
+|---|---|
+| `lire` | `read` (les fichiers `.env` restent soumis à confirmation) |
+| `lister` | `list`, `glob` |
+| `chercher` | `grep`, `glob` |
+| `ecrire`, `modifier` | `edit` (couvre `write`, `edit` et `apply_patch`) ; avec `ecriture_limitee_a` : `{"*": "deny", "docs/*": "allow"…}` |
+| `shell` | `bash` : `{"*": "allow", "rm -rf*": "ask"…}` d'après `commandes_a_confirmer` |
+| `web` | `webfetch`, `websearch` |
+
+Puis `external_directory` selon `hors_projet`, et `doom_loop: ask`. Un outil interdit n'est pas proposé au modèle, ce qui économise sa définition.
+
+**Prompt** : le champ `prompt` de l'agent contient une phrase fixe, qui remplace le prompt par défaut d'opencode. Le contexte composé (§5) est passé à **chaque message** par `system`. Modifier une âme ou une leçon ne demande donc pas de redémarrage.
+
+**Flux d'événements** : un seul abonnement au flux **global** (`global.event`), qui couvre les sessions de tous les dossiers. Le SDK à utiliser est `@opencode-ai/sdk/v2`, qui correspond au serveur 1.19.x. Selon le modèle, opencode écrit les fichiers avec `write` / `edit` ou avec `apply_patch` (modèles OpenAI) ; l'adaptateur sait lire les deux.
+
+**Port** : opencode ignore `--port=0` et prend alors 4096. L'adaptateur demande un port libre au système, ou utilise `MONEQUIPE_PORT_OPENCODE`.
 
 Ce qui change souvent est passé **à chaque message**, donc sans redémarrage :
 - le contenu variable du contexte (leçons, vision, mémoire projet) via `system` ;
 - le **modèle** via `model: { providerID, modelID }`. Changer le modèle d'un agent dans l'interface prend effet **dès son prochain message**.
 
-Seul un changement de structure (ajout ou suppression d'un agent, changement de permissions ou d'outils) régénère la configuration et **redémarre** opencode, en attendant qu'aucune tâche ne tourne. Mesuré à l'étape 0 : le redémarrage prend **~0,75 s** et les sessions et leurs conversations sont conservées.
+Le modèle ne figure donc pas dans la configuration générée. Seul un changement de structure (ajout ou suppression d'un agent, changement de permissions, d'outils, de température ou de limites) change la configuration et **redémarre** opencode, en attendant qu'aucune session ne travaille. L'adaptateur compare la configuration générée à celle en cours : sans différence, il ne redémarre pas. Mesuré à l'étape 0 : le redémarrage prend **~0,75 s** et les sessions et leurs conversations sont conservées.
 
 **Nommage des outils d'équipe** : un serveur MCP `equipe_<agent>` par agent, donc l'agent voit des outils nommés `equipe_<agent>_demander`, `equipe_<agent>_livrer`, etc. Chaque agent a `tools: { "equipe_<autre>_*": false }` pour les autres membres (vérifié à l'étape 0).
 

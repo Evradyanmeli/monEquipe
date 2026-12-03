@@ -3,7 +3,7 @@ export class ErreurMetier extends Error {
   constructor(
     readonly code: string,
     message: string,
-    readonly statut: 400 | 404 | 409 | 422 = 400,
+    readonly statut: 400 | 404 | 409 | 422 | 502 | 503 = 400,
   ) {
     super(message);
     this.name = "ErreurMetier";
