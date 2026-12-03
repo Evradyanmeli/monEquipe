@@ -1,0 +1,21 @@
+# Dépendances et builds
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+
+# Environnement et secrets
+.env
+.env.*
+!.env.example
+
+# opencode : état local de la machine (contient un mot de passe)
+.opencode/server.lock.json
+
+# Données locales de monEquipe dans un projet (sessions propres à la machine)
+.monequipe/local/
+
+# Système et éditeurs
+.DS_Store
+*.log
+.idea/

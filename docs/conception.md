@@ -1,0 +1,904 @@
+# monEquipe : conception
+
+> Ce document décrit **comment** la plateforme est construite.
+> Le **quoi** et le **pourquoi** sont dans [objectif-enrichi.md](objectif-enrichi.md), qui fait référence en cas de doute.
+> Les points marqués **⚠ à valider** sont des hypothèses techniques à confirmer pendant le prototype.
+
+---
+
+## Sommaire
+
+1. [Vue d'ensemble](#1-vue-densemble)
+2. [Stack technique](#2-stack-technique)
+3. [Où vivent les données](#3-où-vivent-les-données)
+4. [Classes et agents](#4-classes-et-agents)
+5. [Ce que reçoit un agent : composition du contexte](#5-ce-que-reçoit-un-agent--composition-du-contexte)
+6. [Sessions et exécution](#6-sessions-et-exécution)
+7. [Collaboration : tâches, file d'attente, audit](#7-collaboration--tâches-file-dattente-audit)
+8. [Journal d'équipe temps réel](#8-journal-déquipe-temps-réel)
+9. [Mémoire et leçons](#9-mémoire-et-leçons)
+10. [Cycle de vie d'un projet](#10-cycle-de-vie-dun-projet)
+11. [Dépôt d'expérience de l'équipe](#11-dépôt-dexpérience-de-léquipe)
+12. [Adaptateur vers l'outil d'IA](#12-adaptateur-vers-loutil-dia)
+13. [Sécurité et permissions](#13-sécurité-et-permissions)
+14. [Interface](#14-interface)
+15. [API du serveur](#15-api-du-serveur)
+16. [Organisation du code](#16-organisation-du-code)
+17. [Feuille de route](#17-feuille-de-route)
+18. [Risques et points ouverts](#18-risques-et-points-ouverts)
+19. [Annexes : exemples de classes](#annexe-a--classe-master)
+
+---
+
+## 1. Vue d'ensemble
+
+```
+┌──────────────────────────── Navigateur ────────────────────────────┐
+│  Interface web : projets + explorateur · chats · journal d'équipe  │
+└──────────────┬──────────────────────────────────▲──────────────────┘
+               │ HTTP (actions)                   │ SSE (temps réel)
+┌──────────────▼──────────────────────────────────┴──────────────────┐
+│                   ORCHESTRATEUR (serveur Node)                     │
+│                                                                    │
+│  Registre      Projets      Tâches &       Journal      Mémoire    │
+│  classes/      dossiers,    file d'attente (bus         (composi-  │
+│  agents        explorateur  priorités,     d'événe-     tion du    │
+│                             audit          ments)       contexte)  │
+│                                                                    │
+│  Serveur MCP « équipe »          Git (projets + dépôt d'expérience)│
+│  demander, livrer, valider...                                      │
+│                                                                    │
+│  ─────────────── Adaptateur IA (interface neutre) ───────────────  │
+└──────────────┬───────────────────────────────────▲─────────────────┘
+               │ SDK / HTTP                        │ outils MCP
+┌──────────────▼───────────────────────────────────┴─────────────────┐
+│        opencode serve  (une session par agent, par dossier)        │
+│        → modèles (Anthropic, OpenAI, local...) · fichiers · shell  │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+Rôle de chaque pièce :
+
+- **Interface web** : tout ce que je vois et manipule. Aucune logique métier.
+- **Orchestrateur** : le cœur. Il connaît l'équipe, les projets et les tâches, compose ce que chaque agent reçoit, applique les règles (priorités, limites, audit), écrit l'historique et diffuse les événements.
+- **Serveur MCP « équipe »** : les outils que les agents utilisent pour collaborer (demander, livrer, valider…). Il est intégré à l'orchestrateur, ce qui permet à celui-ci de **tout contrôler et tout journaliser**.
+- **Adaptateur IA** : la seule partie qui connaît opencode. En changer revient à écrire un autre adaptateur.
+- **opencode serve** : exécute les agents (appels aux modèles, lecture et écriture de fichiers, commandes).
+
+---
+
+## 2. Stack technique
+
+| Élément | Choix | Raison |
+|---|---|---|
+| Langage | **TypeScript** partout | Un seul langage, types partagés entre serveur et interface, SDK opencode en TypeScript |
+| Exécution | **Node.js 22** | Déjà installé |
+| Serveur HTTP | **Hono** | Léger, gère SSE nativement |
+| Temps réel | **SSE** (Server-Sent Events) | Flux serveur → navigateur suffisant ; plus simple que WebSocket |
+| Interface | **React + Vite** | Standard, rapide à développer |
+| Outil d'IA | **opencode** via `@opencode-ai/sdk` | Gère les modèles, les outils fichiers/shell, les permissions, le MCP |
+| Outils d'équipe | **MCP** (`@modelcontextprotocol/sdk`) | Standard compris par opencode **et** Claude Code → portabilité |
+| Stockage | **Fichiers** (JSON, JSONL, Markdown) | Lisibles, versionnables avec git, pas de base de données à installer |
+| Git | `simple-git` | Commits, tags, push du dépôt d'expérience |
+| Organisation | **npm workspaces** (monorepo) | Serveur, interface et types partagés dans un seul dépôt |
+
+Pas de base de données : le volume est faible (un utilisateur, quelques projets) et les fichiers sont la forme naturelle pour git. Le serveur garde un **index en mémoire**, reconstruit au démarrage à partir des fichiers.
+
+Lancement : une seule commande (`npm run dev` / `npm start`) qui démarre l'orchestrateur, lequel démarre lui-même `opencode serve`.
+
+---
+
+## 3. Où vivent les données
+
+Trois emplacements, chacun avec un rôle précis :
+
+### 3.1 Dépôt d'expérience de l'équipe (git, séparé, envoyé sur un dépôt distant privé)
+
+```
+~/monequipe-equipe/
+  equipe.json                     paramètres de l'équipe (limites par défaut, etc.)
+  protocole.md                    règles de collaboration communes à tous les agents
+  classes/
+    master/
+      ame.md                      identité du métier (écrite par moi)
+      lecons.md                   expérience du métier (validée par moi)
+      classe.json                 modèle, outils, permissions, limites
+    designer-ux-ui/
+    developpeur-frontend/
+    ...
+  agents/
+    designer-lea.json             classe, nom, spécialisation, surcharges
+    designer-lea.lecons.md        leçons propres à cet agent (facultatif)
+    analyste-1.json
+    ...
+  historique/
+    2026-12-boutique.md           rétrospective de chaque projet clôturé
+  lecons-en-attente.jsonl         leçons proposées, pas encore validées
+```
+
+C'est **toute l'expérience accumulée** de l'équipe. C'est le dépôt qu'on clone sur un nouveau PC.
+
+### 3.2 Dossier `.monequipe/` de chaque projet (versionné avec le projet)
+
+```
+<projet>/.monequipe/
+  projet.json                     nom, état, agents affectés, budgets
+  vision.md                       idée générale et objectifs (écrite avec le master)
+  memoire.md                      faits et décisions propres au projet
+  taches.json                     toutes les tâches et leur état
+  equipe.jsonl                    journal d'équipe (un événement par ligne)
+  chats/
+    master.jsonl                  mes conversations avec chaque agent
+    designer-lea.jsonl
+  .gitignore                      ignore local/
+  local/                          NON versionné : propre à cette machine
+    sessions.json                 identifiants des sessions opencode
+```
+
+### 3.3 Configuration locale de la machine (jamais versionnée)
+
+```
+~/.config/monequipe/
+  local.json                      chemin du dépôt d'expérience, liste des projets
+                                  connus avec leur chemin sur CETTE machine, port
+```
+
+Les chemins de dossiers changent d'un PC à l'autre : ils restent donc ici et pas dans le dépôt d'expérience. Les **clés d'API** restent dans la configuration d'opencode, jamais chez nous.
+
+### 3.4 Format JSONL
+
+Les historiques (chats, journal) sont en **JSONL** : un objet JSON par ligne, ajouté à la fin du fichier. Écrire coûte peu (on ajoute une ligne), un plantage ne corrompt que la dernière ligne au pire, et git affiche des différences propres.
+
+---
+
+## 4. Classes et agents
+
+### 4.1 Héritage
+
+```
+Catalogue fourni avec la plateforme (14 classes)
+        │  copié une fois à l'initialisation de l'équipe
+        ▼
+Classe (dans le dépôt d'expérience, modifiable par moi)
+  ame.md + lecons.md + classe.json
+        │  héritée par
+        ▼
+Agent  = classe + nom + spécialisation (facultative) + surcharges (facultatives)
+         + lecons d'agent (facultatives)
+```
+
+Le catalogue fourni est un **point de départ** : une fois copiées dans le dépôt d'expérience, les classes m'appartiennent et évoluent avec leurs leçons. Une nouvelle classe ajoutée plus tard au catalogue peut être importée à la demande.
+
+### 4.2 `classe.json`
+
+```json
+{
+  "id": "designer-ux-ui",
+  "nom": "Designer UX/UI",
+  "phase": "conception",
+  "description": "Parcours utilisateur, maquettes HTML/CSS, charte graphique",
+  "modele": "moyen",
+  "temperature": 0.6,
+  "outils": { "lecture": true, "ecriture": true, "shell": false, "web": true },
+  "permissions": { "hors_projet": "demander" },
+  "limites": {
+    "etapes_max_par_tache": 40,
+    "ajustements_max": 3,
+    "budget_tokens_par_tache": 200000
+  },
+  "livrables_types": ["html", "css", "svg", "md"],
+  "couleur": "#C026D3"
+}
+```
+
+### 4.3 Fichier d'agent (`agents/<id>.json`)
+
+```json
+{
+  "id": "designer-lea",
+  "nom": "Léa",
+  "classe": "designer-ux-ui",
+  "specialisation": "Interfaces e-commerce, mobile d'abord.",
+  "surcharges": { "modele": "anthropic/claude-opus-5-5" },
+  "actif": true
+}
+```
+
+Créer un agent revient à écrire ce petit fichier. Le reste est hérité.
+
+### 4.4 Rédiger une âme (`ame.md`)
+
+Structure imposée, pour que toutes les âmes se ressemblent et restent courtes :
+
+```markdown
+# <Nom du métier>
+
+## Mission
+Une phrase.
+
+## Périmètre
+- Ce que je fais
+- Ce que je NE fais PAS (et à qui je le demande)
+
+## Méthode
+Étapes de travail, dans l'ordre.
+
+## Définition de « terminé »
+Critères à vérifier avant de livrer.
+
+## Livrables
+Formats et emplacements attendus.
+
+## Collaboration
+Avec qui je travaille le plus, ce que je leur demande, ce qu'ils me demandent.
+```
+
+Règles de dimensionnement :
+
+- **1 à 2 pages au maximum** (environ 1 500 tokens). L'âme est relue à chaque échange.
+- **Un métier clair** : si le périmètre ne tient pas en quelques lignes, il faut deux classes.
+- **Écrire des principes, pas des procédures détaillées** : le modèle sait déjà travailler, l'âme lui dit *comment on travaille ici*.
+- Le **protocole d'équipe** (comment utiliser les outils demander/livrer/valider) n'est **pas** dans l'âme : il est dans `protocole.md`, commun à tous, pour ne pas le répéter 14 fois.
+
+### 4.5 Catalogue par défaut
+
+| id | Classe | Modèle par défaut | Shell | Remarque |
+|---|---|---|---|---|
+| `master` | Master (chef de projet) | puissant | non | Ne produit pas, organise et audite |
+| `product-owner` | Product owner | moyen | non | |
+| `analyste` | Analyste métier / fonctionnel | moyen | non | |
+| `architecte` | Architecte logiciel | puissant | oui (lecture) | |
+| `designer-ux-ui` | Designer UX/UI | moyen | non | Livre du HTML/CSS/SVG |
+| `concepteur-donnees` | Concepteur de données | moyen | oui | |
+| `developpeur-frontend` | Développeur frontend | moyen | oui | |
+| `developpeur-backend` | Développeur backend | moyen | oui | |
+| `testeur-qa` | Testeur / QA | moyen | oui | |
+| `relecteur-code` | Relecteur de code | moyen | oui (lecture) | |
+| `devsecops` | DevSecOps | moyen | oui | |
+| `devops` | DevOps | moyen | oui | |
+| `sre` | SRE / exploitation | léger | oui | |
+| `redacteur-technique` | Rédacteur technique | léger | non | |
+
+« Puissant / moyen / léger » est traduit en identifiant de modèle réel dans `equipe.json`, pour pouvoir changer toute une gamme d'un coup quand de nouveaux modèles sortent.
+
+---
+
+## 5. Ce que reçoit un agent : composition du contexte
+
+À chaque session, l'orchestrateur assemble le **prompt système** dans cet ordre :
+
+```
+ 1. ame.md de la classe              ┐
+ 2. lecons.md de la classe           │ stable d'un projet à l'autre
+ 3. spécialisation + leçons d'agent  │ → mis en cache par le fournisseur
+ 4. protocole.md (commun)            ┘
+ 5. vision.md du projet              ┐ stable pendant le projet
+ 6. memoire.md du projet             ┘
+ 7. contexte de session : qui je suis, l'équipe disponible
+    sur ce projet (noms + classes), mode (chat ou tâche)
+───────────────────────────────────────
+ Message : la tâche ou mon message
+```
+
+**Pourquoi cet ordre** : les fournisseurs de modèles mettent en cache le **début** du contexte quand il ne change pas. En plaçant le plus stable en premier, on paie le plein tarif une seule fois, puis un tarif fortement réduit à chaque échange.
+
+**Budget indicatif** : âme ~1 500 + leçons ~1 500 + protocole ~800 + vision/mémoire ~1 500 ≈ **5 000 tokens** de contexte fixe. L'interface affiche la taille réelle de chaque partie, pour repérer ce qui grossit.
+
+La composition est faite par le module **Mémoire**, puis transmise à opencode via l'adaptateur (voir §12).
+
+---
+
+## 6. Sessions et exécution
+
+### 6.1 Deux types de sessions
+
+| Type | Quand | Durée de vie | Pourquoi |
+|---|---|---|---|
+| **Session de chat** | Je discute avec un agent | Une par agent et par projet, conservée | Continuité de la conversation avec moi |
+| **Session de tâche** | Un agent traite une tâche de sa file | **Une par tâche**, fermée à la livraison | Contexte propre et court → moins de tokens, pas de pollution entre tâches |
+
+Une session de tâche démarre avec seulement : le contexte composé (§5) + la description de la tâche + les **références** aux fichiers utiles. L'agent ouvre lui-même ce dont il a besoin.
+
+Si une tâche est renvoyée en ajustement, on **reprend sa session** (elle contient déjà le travail effectué) plutôt que de repartir de zéro.
+
+### 6.2 Un agent = un travailleur
+
+- Un agent traite **une tâche à la fois**. Tant qu'une session de tâche est en cours, il est **occupé** et les nouvelles demandes attendent dans sa file.
+- Le chat reste disponible pendant qu'il travaille : je peux lui parler à côté.
+- Plusieurs agents travaillent **en parallèle** (chacun sa session).
+- Le planificateur de l'orchestrateur prend la prochaine tâche dès qu'un agent se libère (§7.3).
+
+### 6.3 Historique : notre copie fait foi
+
+opencode garde ses sessions dans son propre stockage, hors du projet. Pour respecter « l'historique est dans le dossier du projet », l'orchestrateur **recopie chaque message** dans `.monequipe/chats/*.jsonl` (et les échanges entre agents dans `equipe.jsonl`).
+
+Si une session opencode est perdue (nouveau PC, nettoyage), on en crée une nouvelle et on lui fournit un **résumé** de la conversation précédente, produit à partir de notre copie.
+
+### 6.4 Coût et tokens
+
+Les messages renvoyés par opencode contiennent les **tokens et le coût** de chaque réponse. L'orchestrateur les additionne par tâche, par agent et par projet. C'est ce qui alimente les compteurs du journal et les budgets.
+
+---
+
+## 7. Collaboration : tâches, file d'attente, audit
+
+### 7.1 Outils d'équipe (serveur MCP)
+
+Ce sont les seules façons pour un agent d'agir sur l'équipe :
+
+| Outil | Paramètres | Effet |
+|---|---|---|
+| `demander` | `a` (agent ou classe), `titre`, `description`, `priorite`, `references[]`, `attendu` | Crée une tâche dans la file du destinataire |
+| `livrer` | `tache`, `fichiers[]`, `resume` | Déclare la tâche livrée, déclenche l'audit |
+| `valider` | `tache`, `commentaire?` | Le demandeur accepte le livrable |
+| `ajuster` | `tache`, `remarques` | Renvoie la tâche avec des remarques précises |
+| `bloquer` | `tache`, `raison`, `question?` | Signale un blocage ; remonte au master ou à moi |
+| `ma_file` | | Liste mes tâches en attente et en cours |
+| `etat_equipe` | | Qui est disponible, qui est occupé, longueur des files |
+| `noter_memoire_projet` | `fait` | Ajoute un fait à `memoire.md` du projet |
+| `proposer_lecon` | `principe`, `pourquoi`, `application`, `portee` | Envoie une leçon en attente de ma validation (§9) |
+
+Si `a` est une **classe** (« un développeur backend ») et pas un agent précis, l'orchestrateur choisit l'agent de cette classe **le moins chargé**.
+
+**Identification de l'appelant** : chaque agent reçoit une adresse MCP qui lui est propre (`http://localhost:<port>/mcp/<agent-id>`). L'orchestrateur sait donc toujours **qui** appelle un outil, sans faire confiance à ce que l'agent déclare. ⚠ à valider : la configuration d'un serveur MCP par agent dans opencode.
+
+### 7.2 Cycle de vie d'une tâche
+
+```
+                 demander
+                    │
+                    ▼
+              ┌──────────┐   agent libre    ┌──────────┐
+              │ EN_FILE  │ ───────────────► │ EN_COURS │
+              └──────────┘                  └────┬─────┘
+                    ▲                            │ livrer
+                    │                            ▼
+                    │                      ┌───────────┐
+                    │                      │ EN_AUDIT  │ ← master : conforme à la
+                    │                      └─────┬─────┘   tâche et aux objectifs ?
+                    │                non conforme│ conforme
+                    │◄───────────────────────────┤
+                    │                            ▼
+                    │                      ┌───────────┐
+                    │        ajuster       │ EN_REVUE  │ ← demandeur : ça me convient ?
+                    │◄──────────────────── └─────┬─────┘
+                    │  (prioritaire,             │ valider
+                    │   même session)            ▼
+                    │                      ┌──────────┐
+                    │                      │ TERMINÉE │
+                    │                      └──────────┘
+   trop d'ajustements, budget dépassé ou bloquer
+                    │
+                    ▼
+              ┌──────────┐
+              │ BLOQUÉE  │ → remonte au master, puis à moi si besoin
+              └──────────┘
+```
+
+Le master audite **avant** le demandeur : le demandeur ne perd pas de temps sur un livrable non conforme, et le master garde la vue d'ensemble.
+
+Les tâches que **je** confie directement à un agent suivent le même cycle, avec moi comme demandeur.
+
+### 7.3 Priorités et planification
+
+- Priorités : `critique`, `haute`, `normale`, `basse`.
+- Ordre de traitement dans une file : priorité, puis ancienneté. Une tâche renvoyée en ajustement passe **devant** les tâches de même priorité, parce que quelqu'un l'attend.
+- Une tâche en cours **n'est pas interrompue** par une tâche plus prioritaire (pas de préemption) : elle se termine d'abord. Je peux interrompre à la main.
+- Le master peut **modifier** les priorités. Moi aussi.
+
+### 7.4 Garde-fous contre les boucles et les dérives
+
+| Garde-fou | Valeur par défaut | Effet quand il est atteint |
+|---|---|---|
+| Ajustements max par tâche | 3 | Tâche BLOQUÉE, remontée au master |
+| Budget tokens par tâche | défini par classe | Tâche BLOQUÉE, je suis notifié |
+| Étapes max par session | défini par classe | L'agent doit conclure (réglage natif d'opencode) |
+| Profondeur de délégation | 3 | Une tâche née d'une tâche née d'une tâche ne peut plus déléguer |
+| Demandes en double | | Une demande identique à une tâche ouverte est refusée |
+
+Les valeurs sont dans `equipe.json` et surchargeables par classe et par projet.
+
+---
+
+## 8. Journal d'équipe temps réel
+
+### 8.1 Événement
+
+Chaque action d'équipe produit un événement, ajouté à `equipe.jsonl` **et** diffusé en direct à l'interface :
+
+```json
+{
+  "id": "evt_01J...",
+  "ts": "2026-12-03T10:42:11Z",
+  "type": "demande",
+  "de": "dev-front-1",
+  "vers": "designer-lea",
+  "tache": "T-012",
+  "resume": "Maquette page de connexion, selon docs/charte.md",
+  "refs": ["docs/charte.md"],
+  "tokens": { "entree": 1240, "sortie": 310, "cache": 4800 },
+  "cout": 0.0042
+}
+```
+
+Types : `demande`, `mise_en_file`, `debut`, `livraison`, `audit_ok`, `audit_refus`, `validation`, `ajustement`, `blocage`, `intervention` (moi), `lecon_proposee`, `info`.
+
+### 8.2 Ce que le journal **n'est pas**
+
+Ce n'est pas une conversation que les agents relisent : ils n'y ont pas accès. Ils voient **leurs tâches** (via `ma_file`) et les fichiers référencés. Le journal ne coûte donc **aucun token**.
+
+### 8.3 Voir le travail en direct
+
+En plus des événements d'équipe, je peux **ouvrir une tâche en cours** et voir l'activité de l'agent en direct (ses messages, les fichiers qu'il lit et modifie, les commandes lancées), grâce au flux d'événements d'opencode. Ce détail n'est pas recopié dans `equipe.jsonl` (trop volumineux) mais reste consultable tant que la session existe.
+
+### 8.4 Aide à l'optimisation
+
+Pour chaque tâche et chaque agent, l'interface calcule : tokens et coût, nombre d'allers-retours, durée, taux de refus en audit. Ces chiffres permettent de repérer un agent trop bavard, une âme mal calibrée ou un couple d'agents qui se renvoie souvent du travail.
+
+---
+
+## 9. Mémoire et leçons
+
+### 9.1 Créer une leçon
+
+Deux façons :
+
+1. **Depuis un chat** : sur un de mes messages de correction, le bouton **« En faire une leçon »** demande à l'agent de reformuler la correction en principe général.
+2. **De la part d'un agent** : l'outil `proposer_lecon`, utilisé quand l'agent comprend qu'il doit retenir quelque chose, et par le master pendant les rétrospectives.
+
+Dans les deux cas, la proposition arrive dans **« Leçons en attente »** :
+
+```
+┌─ Leçon proposée par Léa (Designer UX/UI) ─────────────────────────┐
+│ Principe : Avant de concevoir, vérifier qu'une charte graphique   │
+│            existe ; la demander si elle manque.                    │
+│ Pourquoi : un livrable hors charte est systématiquement refait.    │
+│ Application : au début de toute tâche de maquette.                 │
+│ Portée proposée : [● Classe Designer] [○ Léa seule] [○ Projet]     │
+│                                                                    │
+│ [Modifier]   [Valider]   [Rejeter]                                 │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+Rien n'entre dans les leçons sans ma validation. Une leçon « projet » va dans `memoire.md` du projet.
+
+### 9.2 Format de `lecons.md`
+
+```markdown
+# Leçons : Designer UX/UI
+
+## L-007 · Vérifier la charte avant de concevoir
+- **Principe** : avant de concevoir, vérifier qu'une charte graphique existe ; la demander si elle manque.
+- **Pourquoi** : un livrable hors charte est systématiquement refait.
+- **Application** : au début de toute tâche de maquette.
+- *Origine : projet boutique, 2026-12-03*
+```
+
+L'origine permet de retrouver le contexte. Elle sert à moi, pas à l'agent.
+
+### 9.3 Garder les leçons utiles
+
+- **Plafond** : 30 leçons par classe, 10 par agent (réglable).
+- À l'approche du plafond, et à chaque clôture de projet, le master propose une **consolidation** : fusionner les leçons proches, retirer celles qui sont dépassées ou contredites. Je valide la nouvelle version.
+- Une leçon qui devient un fondement du métier peut être **intégrée dans l'âme** (proposition du master, décision de ma part).
+
+---
+
+## 10. Cycle de vie d'un projet
+
+1. **Création** : nouveau dossier ou dossier existant. La plateforme crée `.monequipe/` et propose d'initialiser git si le dossier n'est pas encore un dépôt.
+2. **Cadrage** : je décris l'idée au master dans son chat. Avec moi, il rédige `vision.md` (objectifs, contraintes, critères de réussite).
+3. **Composition de l'équipe** : le master propose les agents utiles au projet (pas forcément les 14 classes). Je valide. Seuls les agents affectés reçoivent des tâches.
+4. **Exécution** : le master découpe le travail et crée les premières tâches ; les agents collaborent ; j'observe et j'interviens.
+5. **Clôture** :
+   1. le master rédige la **rétrospective** (`historique/<date>-<projet>.md` dans le dépôt d'expérience) ;
+   2. il propose les **leçons** par classe et par agent, et une consolidation si nécessaire ;
+   3. je valide ;
+   4. la plateforme fait un **commit** dans le dépôt d'expérience, pose le **tag** `apres-<projet>` et l'envoie sur le dépôt distant ;
+   5. le projet passe à l'état « clôturé » (toujours consultable, et réouvrable).
+
+Changer de projet en cours de route est possible : les tâches de l'ancien projet restent en file et reprendront quand j'y reviendrai.
+
+---
+
+## 11. Dépôt d'expérience de l'équipe
+
+- Initialisé au **premier lancement** : la plateforme crée `~/monequipe-equipe/`, y copie le catalogue de classes et fait le premier commit (`v0-catalogue`).
+- Je configure son **dépôt distant** (GitHub, GitLab… privé) depuis l'interface.
+- **Commits automatiques** à chaque validation de leçon ou modification d'âme (message explicite : `lecon(designer-ux-ui): vérifier la charte avant de concevoir`).
+- **Tag et push** à chaque clôture de projet.
+- **Revenir en arrière** : l'interface liste les tags et permet de restaurer une classe à une version donnée.
+- **Nouveau PC** : au premier lancement, la plateforme propose « créer une nouvelle équipe » ou « cloner une équipe existante » (URL du dépôt). Ensuite, j'ajoute mes projets (clonés) comme dossiers existants.
+
+---
+
+## 12. Adaptateur vers l'outil d'IA
+
+### 12.1 Interface neutre
+
+Le reste de l'orchestrateur ne parle qu'à cette interface :
+
+```ts
+interface FournisseurIA {
+  demarrer(equipe: DefinitionEquipe): Promise<void>
+  arreter(): Promise<void>
+
+  creerSession(agent: AgentResolu, dossier: string, titre: string): Promise<string>
+  envoyer(session: string, message: string, ctx: ContexteCompose): Promise<void>
+  interrompre(session: string): Promise<void>
+
+  evenements(): AsyncIterable<EvenementIA>      // texte, outil, fichier, fin, coût
+  repondrePermission(session: string, id: string, ok: boolean): Promise<void>
+  modelesDisponibles(): Promise<Modele[]>
+}
+```
+
+### 12.2 Implémentation opencode
+
+Correspondance avec ce que l'API d'opencode propose (SDK `@opencode-ai/sdk`, version 1.19.x) :
+
+| Besoin | opencode |
+|---|---|
+| Démarrer le moteur | `createOpencodeServer({ port, config })` : l'orchestrateur lance `opencode serve` avec une configuration **générée** |
+| Définir les agents | `config.agent.<id>` : `model`, `temperature`, `prompt`, `tools`, `permission`, `maxSteps` |
+| Outils d'équipe | `config.mcp` : un serveur MCP distant par agent (§7.1) |
+| Session dans un dossier | `session.create({ query: { directory } })` : un seul serveur opencode sert tous les projets |
+| Envoyer un message | `session.prompt` / `session.promptAsync` avec `agent`, `model`, `system` |
+| Temps réel | `event.subscribe()` : flux d'événements (messages, morceaux de réponse, fichiers modifiés, permissions, fin de session) |
+| Coût | `tokens` et `cost` dans chaque message de l'assistant |
+| Confirmations | événements de permission + réponse via l'API |
+| Fournisseurs et modèles disponibles | `provider.list()` : tous les fournisseurs, ceux qui sont connectés, et pour chaque modèle ses capacités (outils, raisonnement, images) et son prix |
+| Connecter un fournisseur | `auth.set({ path: { id }, body })` : la clé est stockée par opencode, jamais par nous |
+
+**Génération de la configuration** : à partir des classes et des agents, l'adaptateur produit un `agent.<id>` par agent (permissions, outils, limites) et un serveur MCP par agent.
+
+Ce qui change souvent est passé **à chaque message**, donc sans redémarrage :
+- le contenu variable du contexte (leçons, vision, mémoire projet) via `system` ;
+- le **modèle** via `model: { providerID, modelID }`. Changer le modèle d'un agent dans l'interface prend effet **dès son prochain message**.
+
+Seul un changement de structure (ajout ou suppression d'un agent, changement de permissions ou d'outils) régénère la configuration et **redémarre** opencode, en attendant qu'aucune tâche ne tourne. ⚠ à valider : durée du redémarrage et reprise des sessions.
+
+### 12.3 Autres outils plus tard
+
+Un adaptateur **Claude Code** (via le Claude Agent SDK) est envisageable : les classes se traduisent en définitions d'agents, le serveur MCP « équipe » est réutilisé tel quel. Ce n'est pas prévu pour la v1.
+
+---
+
+## 13. Sécurité et permissions
+
+Les agents sont autonomes **dans le dossier du projet**. Traduction en permissions opencode :
+
+| Permission | Réglage par défaut | Remarque |
+|---|---|---|
+| Modifier des fichiers du projet | autorisé | Selon la classe (le master n'écrit que dans `.monequipe/` et `docs/`) |
+| Accès hors du dossier du projet | **demander** | `external_directory: ask` |
+| Commandes shell | autorisé pour les classes qui en ont besoin | Avec une liste de commandes à confirmer ou interdites |
+| `rm -rf`, `sudo`, `git push`, `git reset --hard`, `chmod -R`… | **demander** | Liste dans `equipe.json` |
+| Web | selon la classe | |
+| Boucles répétitives détectées | **demander** | `doom_loop: ask` |
+
+Quand une confirmation est demandée, l'interface affiche une **notification** avec l'agent, la commande et le contexte, et des boutons Autoriser / Refuser. Pendant ce temps, l'agent attend ; les autres continuent.
+
+Autres règles :
+- Le serveur n'écoute que sur `127.0.0.1`. L'accès à distance (plus tard) passera par une authentification et un tunnel, pas par une ouverture directe.
+- Aucun secret dans les dépôts : `.monequipe/local/` est ignoré par git, et un contrôle bloque le commit d'un fichier qui ressemble à une clé.
+- **Deux agents sur les mêmes fichiers** : voir §18.
+
+---
+
+## 14. Interface
+
+### 14.1 Disposition générale
+
+```
+┌───────────────┬──────────────────────────────────────┬───────────────────┐
+│ PROJETS    [+]│  ◉ Léa · Designer UX/UI   ⏳ T-012    │ ÉQUIPE  [filtres] │
+│ ▾ boutique ●  │ ──────────────────────────────────── │ 10:42 Front→Léa   │
+│   ▸ .monequipe│                                      │  📋 T-012 haute   │
+│   ▸ design    │   (conversation)                     │ 10:42 Léa         │
+│   ▸ src       │                                      │  ⏳ en file (2)   │
+│   · README.md │                                      │ 10:51 Léa→Front   │
+│ ▸ blog  ✓     │                                      │  📦 T-012 livré   │
+│───────────────│                                      │ 10:52 Master      │
+│ ÉQUIPE        │                                      │  ✅ audit OK      │
+│ ● Master      │                                      │                   │
+│ ● Léa      ⏳ │                                      │ ─ T-012 : 1,8k    │
+│ ● Front-1  🟢 │                                      │   tokens · 0,004 $│
+│ ● Back-1   💤 │  [ message...                  ] ⏎   │                   │
+│ [+ agent]     │  [En faire une leçon]                │                   │
+├───────────────┴──────────────────────────────────────┴───────────────────┤
+│ 🔔 2 leçons en attente · 1 confirmation demandée · Tâches : 3 en cours  │
+└───────────────────────────────────────────────────────────────────────────┘
+```
+
+### 14.2 Vues
+
+| Vue | Contenu |
+|---|---|
+| **Chat d'agent** | Conversation, état de l'agent, tâche en cours, bouton « En faire une leçon » |
+| **Journal d'équipe** | Événements en direct, filtres, coûts par tâche |
+| **Tableau des tâches** | Colonnes par état (en file, en cours, audit, revue, terminée, bloquée), files par agent, priorités modifiables par glisser-déposer |
+| **Détail d'une tâche** | Description, échanges, livrables, activité en direct de l'agent |
+| **Explorateur** | Projets connus, arborescence, aperçu des fichiers (code coloré, Markdown rendu, HTML affiché, images) |
+| **Équipe** | Classes et agents ; créer un agent depuis une classe ; éditer âmes et leçons ; historique git des versions |
+| **Paramètres d'agent** | Fournisseur et modèle, température, outils, permissions, limites, spécialisation (voir §14.4) |
+| **Paramètres de classe** | Les mêmes réglages au niveau du métier, hérités par tous ses agents |
+| **Fournisseurs** | Fournisseurs connectés (Anthropic, OpenAI, Google, OpenRouter, modèles locaux…), ajout d'une clé d'API, correspondance des gammes « puissant / moyen / léger » |
+| **Leçons en attente** | Valider, modifier, rejeter |
+| **Statistiques** | Coût et tokens par projet, agent, classe ; taux de refus en audit |
+
+### 14.3 Ajouter un projet
+
+`[+]` → **Nouveau projet** (dossier parent + nom, initialisation git proposée) ou **Dossier existant** (choix du dossier ; s'il contient déjà `.monequipe/`, l'historique est rechargé).
+
+Le navigateur ne peut pas ouvrir une boîte de dialogue de fichiers du système : c'est le **serveur** qui fournit un petit sélecteur de dossiers (navigation dans l'arborescence du PC).
+
+### 14.4 Paramètres d'un agent
+
+```
+┌─ Paramètres · Léa (Designer UX/UI) ──────────────────────────────────┐
+│                                                                      │
+│ MODÈLE                                          hérité de la classe ⟲ │
+│   Fournisseur  [ OpenAI              ▾ ]   ● connecté                │
+│   Modèle       [ gpt-…               ▾ ]                             │
+│                outils ✓ · raisonnement ✓ · images ✓                  │
+│                entrée 2,00 $ / sortie 8,00 $ par million de tokens   │
+│   Température  [━━━━━━●━━━] 0,6                                      │
+│                                                                      │
+│ SPÉCIALISATION                                                       │
+│   [ Interfaces e-commerce, mobile d'abord.                        ]  │
+│                                                                      │
+│ OUTILS          ☑ lecture  ☑ écriture  ☐ shell  ☑ web                 │
+│ PERMISSIONS     hors projet [ demander ▾ ]                           │
+│ LIMITES         étapes/tâche [40]  ajustements [3]  tokens [200 000] │
+│                                                                      │
+│ [Réinitialiser aux valeurs de la classe]              [Enregistrer]  │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+- La liste des fournisseurs et des modèles vient d'opencode (`provider.list()`). Les fournisseurs **non connectés** apparaissent grisés avec un bouton « Connecter » qui ouvre la saisie de la clé d'API.
+- Les modèles qui **ne savent pas utiliser d'outils** sont signalés, car un agent sans outils ne peut ni modifier de fichiers ni collaborer.
+- Chaque champ indique s'il est **hérité de la classe** ou **surchargé** pour cet agent ; ⟲ revient à la valeur de la classe.
+- L'enregistrement modifie `agents/<id>.json` (ou `classe.json` pour une classe) et fait un commit dans le dépôt d'expérience.
+- Un changement de modèle s'applique au **prochain message** de l'agent ; une tâche en cours se termine avec l'ancien modèle.
+
+---
+
+## 15. API du serveur
+
+Indicative, en REST + SSE :
+
+```
+GET    /api/evenements                         flux SSE (journal, états, chats, notifications)
+
+GET    /api/classes                 POST   /api/classes
+GET    /api/classes/:id             PUT    /api/classes/:id          (âme, config)
+GET    /api/agents                  POST   /api/agents               (depuis une classe)
+PUT    /api/agents/:id              DELETE /api/agents/:id
+
+GET    /api/projets                 POST   /api/projets              (nouveau | existant)
+GET    /api/projets/:id/arbre?chemin=...
+GET    /api/projets/:id/fichier?chemin=...
+POST   /api/projets/:id/cloturer
+
+GET    /api/projets/:id/chats/:agent
+POST   /api/projets/:id/chats/:agent           (envoyer un message)
+POST   /api/projets/:id/chats/:agent/interrompre
+
+GET    /api/projets/:id/taches      POST   /api/projets/:id/taches
+PATCH  /api/projets/:id/taches/:t              (priorité, pause, annuler)
+GET    /api/projets/:id/journal?filtres...
+
+GET    /api/lecons/en-attente
+POST   /api/lecons/:id/valider      POST   /api/lecons/:id/rejeter
+
+GET    /api/fournisseurs                       (fournisseurs, état de connexion, modèles)
+POST   /api/fournisseurs/:id/connexion         (enregistre la clé via opencode)
+GET    /api/equipe/gammes           PUT    /api/equipe/gammes        (puissant / moyen / léger)
+
+POST   /api/permissions/:id                    (autoriser / refuser)
+GET    /api/systeme/dossiers?chemin=...        (sélecteur de dossiers)
+GET    /api/equipe/versions         POST   /api/equipe/restaurer
+
+ALL    /mcp/:agent                             serveur MCP « équipe » (utilisé par les agents)
+```
+
+---
+
+## 16. Organisation du code
+
+```
+monEquipe/
+  package.json                    npm workspaces
+  docs/
+  catalogue/                      classes fournies par défaut
+    master/ame.md, classe.json
+    designer-ux-ui/...
+    protocole.md
+  packages/
+    commun/                       types partagés (Classe, Agent, Tache, Evenement...)
+  apps/
+    serveur/
+      src/
+        index.ts                  démarrage
+        registre/                 classes, agents, héritage
+        projets/                  dossiers, explorateur, .monequipe/
+        taches/                   modèle, états, planificateur, garde-fous
+        journal/                  bus d'événements, JSONL, SSE
+        memoire/                  composition du contexte, leçons
+        mcp/                      serveur MCP « équipe »
+        ia/
+          fournisseur.ts          interface neutre
+          opencode/               adaptateur opencode
+        git/                      dépôt d'expérience, commits, tags
+        api/                      routes HTTP
+    web/
+      src/
+        vues/                     chat, journal, tâches, explorateur, équipe...
+        composants/
+        etat/                     état client + connexion SSE
+```
+
+---
+
+## 17. Feuille de route
+
+| Étape | Contenu | Résultat |
+|---|---|---|
+| **1. Socle** | Monorepo, adaptateur opencode, registre classes/agents + catalogue, paramètres d'agent et de classe, fournisseurs et modèles, projets (nouveau / existant), explorateur, chat par agent avec historique dans `.monequipe/`, dépôt d'expérience initialisé | Je crée une équipe et des projets, je règle chaque agent, et je discute avec chaque agent dans le bon dossier |
+| **2. Collaboration** | Serveur MCP « équipe », tâches, files et priorités, planificateur, journal temps réel, tableau des tâches | Les agents se délèguent du travail et je vois tout en direct |
+| **3. Master** | Cadrage et `vision.md`, composition de l'équipe, découpage en tâches, audit des livrables, garde-fous | Le master pilote un projet de bout en bout |
+| **4. Expérience** | Leçons (proposition, validation, plafond, consolidation), clôture et rétrospective, tags git, restauration | L'équipe progresse de projet en projet |
+| **5. Optimisation** | Statistiques, budgets, notifications de confirmation soignées, activité en direct détaillée | Je pilote les coûts et la qualité |
+| **Plus tard** | Accès à distance, adaptateur Claude Code, isolation par worktree git | |
+
+Chaque étape est utilisable seule avant de passer à la suivante.
+
+---
+
+## 18. Risques et points ouverts
+
+| Sujet | Risque | Piste |
+|---|---|---|
+| **Un serveur MCP par agent** dans opencode | La configuration par agent des outils MCP ne se comporte pas comme prévu | Alternative : un seul serveur MCP et un paramètre d'identité vérifié par l'orchestrateur à partir de la session active. À tester dès l'étape 2 |
+| **Redémarrage d'opencode** quand l'équipe change | Interruption des sessions en cours | Ne redémarrer que quand aucune tâche ne tourne, ou passer modèle/outils au niveau du message |
+| **Deux agents sur les mêmes fichiers** | Modifications qui s'écrasent | v1 : chaque tâche déclare les dossiers qu'elle touche, le planificateur évite les chevauchements. Plus tard : un **worktree git par agent** et fusion à la validation |
+| **Qualité de l'audit du master** | Audit superficiel ou trop sévère | Grille d'audit explicite dans l'âme du master ; statistiques de refus ; ajustement par leçons |
+| **Leçons qui se contredisent** | Comportement incohérent | Consolidation régulière, numérotation, historique git |
+| **Coûts** | Dépenses imprévues avec plusieurs agents en parallèle | Budgets par tâche et par projet, nombre max d'agents actifs simultanés (réglable) |
+| **Exactitude du coût** | Le coût renvoyé dépend du fournisseur | Afficher aussi les tokens, qui sont fiables |
+
+---
+
+## Annexe A : classe Master
+
+### `catalogue/master/ame.md`
+
+```markdown
+# Master (chef de projet)
+
+## Mission
+Faire aboutir le projet conformément à sa vision, en organisant le travail de l'équipe
+et en garantissant la conformité de chaque livrable.
+
+## Périmètre
+- Je rédige et tiens à jour la vision du projet avec l'utilisateur.
+- Je propose la composition de l'équipe pour le projet.
+- Je découpe le travail en tâches claires et je les confie aux bons agents.
+- J'audite chaque livrable avant qu'il ne parte au demandeur.
+- Je débloque les situations et j'arbitre les désaccords.
+- Je mène la rétrospective en fin de projet.
+- Je NE produis PAS les livrables moi-même (code, maquettes, tests...) :
+  je les demande à l'agent compétent.
+
+## Méthode
+1. Comprendre : reformuler l'idée, poser les questions qui manquent, écrire vision.md
+   (objectifs, contraintes, critères de réussite, hors périmètre).
+2. Organiser : identifier les étapes, les dépendances, les classes nécessaires.
+3. Déléguer : une tâche = un résultat vérifiable, un seul responsable, des références
+   vers les documents utiles, un critère « attendu » explicite.
+4. Suivre : surveiller les files, réajuster les priorités, débloquer.
+5. Auditer : appliquer la grille ci-dessous à chaque livrable.
+6. Clôturer : rétrospective et propositions de leçons.
+
+## Grille d'audit
+Un livrable est conforme si :
+- il répond à ce que la tâche demandait (« attendu ») ;
+- il respecte la vision et les contraintes du projet ;
+- il respecte la mémoire du projet (charte, décisions, conventions) ;
+- il est concret et exploitable (fichiers présents, au bon endroit).
+En cas de refus : citer le critère non respecté et ce qu'il faut changer, en une liste
+courte. Ne jamais refuser pour une question de goût personnel.
+
+## Définition de « terminé » (pour le projet)
+Tous les critères de réussite de vision.md sont atteints et vérifiés.
+
+## Collaboration
+Je travaille avec tous. Je sollicite l'utilisateur seulement pour : valider la vision,
+valider la composition de l'équipe, trancher une décision qui change les objectifs,
+ou débloquer une tâche que l'équipe ne peut pas résoudre.
+```
+
+### `catalogue/master/classe.json`
+
+```json
+{
+  "id": "master",
+  "nom": "Master (chef de projet)",
+  "phase": "pilotage",
+  "description": "Vision, découpage, répartition, audit des livrables, rétrospective",
+  "modele": "puissant",
+  "temperature": 0.3,
+  "outils": { "lecture": true, "ecriture": true, "shell": false, "web": false },
+  "ecriture_limitee_a": [".monequipe/", "docs/"],
+  "permissions": { "hors_projet": "demander" },
+  "limites": { "etapes_max_par_tache": 30, "ajustements_max": 3, "budget_tokens_par_tache": 150000 },
+  "couleur": "#2563EB"
+}
+```
+
+---
+
+## Annexe B : classe Designer UX/UI
+
+### `catalogue/designer-ux-ui/ame.md`
+
+```markdown
+# Designer UX/UI
+
+## Mission
+Concevoir des interfaces claires et utilisables, livrées sous forme de maquettes
+directement exploitables par les développeurs.
+
+## Périmètre
+- Parcours utilisateur et structure des écrans.
+- Maquettes en HTML/CSS statique (ouvrables dans un navigateur), icônes et illustrations en SVG.
+- Charte graphique : couleurs, typographies, espacements, composants.
+- Je NE code PAS la logique de l'application (je le laisse aux développeurs).
+- Je NE décide PAS seul des fonctionnalités (je m'appuie sur le product owner et l'analyste).
+
+## Méthode
+1. Lire la demande, la vision et la mémoire du projet.
+2. Vérifier ce qui existe déjà : charte, maquettes précédentes, composants.
+3. Si une information indispensable manque (public cible, charte, contenu), la demander
+   avant de produire, plutôt que de supposer.
+4. Concevoir mobile d'abord, puis adapter aux grands écrans.
+5. Produire la maquette, puis la relire avec la définition de « terminé ».
+6. Livrer avec un résumé court : ce qui a été fait, choix notables, points à confirmer.
+
+## Définition de « terminé »
+- La maquette s'ouvre dans un navigateur sans erreur.
+- Elle respecte la charte du projet (ou propose une charte si aucune n'existe).
+- Elle est lisible sur mobile et sur grand écran.
+- Contraste des textes suffisant (WCAG AA), tailles de zones cliquables suffisantes.
+- Les états importants sont représentés (vide, erreur, chargement) quand ils s'appliquent.
+
+## Livrables
+- design/<ecran>.html (+ design/styles.css partagé)
+- design/charte.md quand je crée ou fais évoluer la charte
+- design/assets/*.svg
+
+## Collaboration
+- Je reçois surtout des demandes des développeurs frontend et du product owner.
+- Je peux demander des précisions fonctionnelles à l'analyste.
+- Quand un développeur demande un ajustement, je modifie la maquette existante,
+  je ne repars pas de zéro.
+```
+
+### `catalogue/designer-ux-ui/classe.json`
+
+```json
+{
+  "id": "designer-ux-ui",
+  "nom": "Designer UX/UI",
+  "phase": "conception",
+  "description": "Parcours utilisateur, maquettes HTML/CSS, charte graphique",
+  "modele": "moyen",
+  "temperature": 0.6,
+  "outils": { "lecture": true, "ecriture": true, "shell": false, "web": true },
+  "permissions": { "hors_projet": "demander" },
+  "limites": { "etapes_max_par_tache": 40, "ajustements_max": 3, "budget_tokens_par_tache": 200000 },
+  "livrables_types": ["html", "css", "svg", "md"],
+  "couleur": "#C026D3"
+}
+```
