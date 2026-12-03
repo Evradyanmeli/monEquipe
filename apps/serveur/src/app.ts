@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { routesAgents, routesClasses, routesEquipe } from "./api/equipe";
 import { routesEvenements } from "./api/evenements";
+import { routesFournisseurs } from "./api/fournisseurs";
 import { routesProjets } from "./api/projets";
 import type { ConfigLocale } from "./config/configLocale";
 import { cheminCatalogueParDefaut } from "./equipe/depot";
@@ -68,6 +69,7 @@ export function creerApp(deps: Dependances): Hono {
   app.route("/api/equipe", routesEquipe(deps.equipe));
   app.route("/api/agents", routesAgents(deps.equipe));
   app.route("/api/classes", routesClasses(deps.equipe));
+  app.route("/api/fournisseurs", routesFournisseurs(deps.ia, deps.bus));
 
   return app;
 }

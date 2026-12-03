@@ -7,7 +7,9 @@ import type {
   ConfigEquipe,
   EtatFournisseurIA,
   EvenementIA,
+  ModeleIA,
   RefSession,
+  ResumeFournisseur,
 } from "@monequipe/commun";
 
 export interface DefinitionEquipe {
@@ -44,6 +46,15 @@ export interface FournisseurIA {
    */
   envoyer(session: RefSession, envoi: Envoi): Promise<void>;
   interrompre(session: RefSession): Promise<void>;
+
+  /** Fournisseurs qui proposent au moins un modèle utilisable par un agent. */
+  fournisseurs(): Promise<ResumeFournisseur[]>;
+  /** Modèles utilisables d'un fournisseur (erreur 404 s'il est inconnu). */
+  modeles(fournisseur: string): Promise<ModeleIA[]>;
+  /** Enregistre une clé d'API. Elle est stockée par l'outil d'IA, jamais par nous. */
+  connecter(fournisseur: string, cle: string): Promise<ResumeFournisseur>;
+  /** Oublie la clé enregistrée (une variable d'environnement reste prise en compte). */
+  deconnecter(fournisseur: string): Promise<ResumeFournisseur>;
 
   /** S'abonne aux événements de toutes les sessions. Renvoie la fonction de désabonnement. */
   abonner(ecouteur: (evenement: EvenementIA) => void): () => void;

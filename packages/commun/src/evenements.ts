@@ -2,6 +2,7 @@
  * Événements diffusés en temps réel à l'interface (flux SSE `/api/evenements`).
  * La liste s'enrichit au fil des étapes ; chaque événement a un `type` unique.
  */
+import type { ResumeFournisseur } from "./ia";
 import type { Projet } from "./projets";
 
 interface Base<T extends string> {
@@ -20,7 +21,8 @@ export type Evenement =
       cibleId?: string;
       /** `false` si l'élément a été supprimé. */
       existe?: boolean;
-    });
+    })
+  | (Base<"fournisseur.modifie"> & { fournisseur: ResumeFournisseur });
 
 export type TypeEvenement = Evenement["type"];
 

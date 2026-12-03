@@ -99,3 +99,48 @@ export type EtatFournisseurIA =
   | { etat: "demarrage" }
   | { etat: "pret"; url: string }
   | { etat: "erreur"; message: string };
+
+// ── Fournisseurs et modèles (S1-09) ──────────────────────────────────────────
+
+/** Comment un fournisseur est connecté. */
+export type ModeConnexion = "cle" | "environnement" | "configuration";
+
+/** Un fournisseur de modèles, tel que la vue « Fournisseurs » le liste. */
+export interface ResumeFournisseur {
+  id: string;
+  nom: string;
+  connecte: boolean;
+  connexion?: ModeConnexion;
+  /** Variables d'environnement qui suffisent aussi à le connecter (ex. `OPENAI_API_KEY`). */
+  variablesEnv: string[];
+  /** Faux si le fournisseur ne se connecte que par un compte (OAuth), pas par une clé. */
+  accepteCle: boolean;
+  /** Nombre de modèles utilisables par un agent (outils + texte). */
+  modeles: number;
+}
+
+/** Prix en dollars par million de tokens. */
+export interface PrixModele {
+  entree: number;
+  sortie: number;
+  cacheLu: number;
+  cacheEcrit: number;
+}
+
+/** Un modèle utilisable par un agent : il sait appeler des outils et produire du texte. */
+export interface ModeleIA {
+  id: string;
+  fournisseur: string;
+  nom: string;
+  famille?: string;
+  raisonnement: boolean;
+  images: boolean;
+  /** Faux pour les modèles qui imposent leur température (ex. certains modèles de raisonnement). */
+  temperature: boolean;
+  prix: PrixModele;
+  /** Taille maximale du contexte, en tokens. */
+  contexte: number;
+  sortieMax: number;
+  statut: "alpha" | "beta" | "deprecie" | "actif";
+  sortiLe: string;
+}

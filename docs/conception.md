@@ -550,12 +550,17 @@ interface FournisseurIA {
   envoyer(session: RefSession, envoi: { agent, contexte, message }): Promise<void>
   interrompre(session: RefSession): Promise<void>
 
+  fournisseurs(): Promise<ResumeFournisseur[]>  // connectés d'abord
+  modeles(fournisseur: string): Promise<ModeleIA[]>
+  connecter(fournisseur: string, cle: string): Promise<ResumeFournisseur>
+  deconnecter(fournisseur: string): Promise<ResumeFournisseur>
+
   abonner(ecouteur: (e: EvenementIA) => void): () => void
   // texte, outil (+ fichiers écrits), statut, message_termine (tokens, coût), permission, erreur, fin
 }
 ```
 
-`envoyer` rend la main dès que le message est accepté ; la réponse arrive par les événements, jusqu'à `fin`. Viendront ensuite `repondrePermission` (S2-13) et les fournisseurs et modèles disponibles (S1-09).
+`envoyer` rend la main dès que le message est accepté ; la réponse arrive par les événements, jusqu'à `fin`. Viendra ensuite `repondrePermission` (S2-13).
 
 ### 12.2 Implémentation opencode
 
@@ -571,8 +576,8 @@ Correspondance avec ce que l'API d'opencode propose (SDK `@opencode-ai/sdk`, ver
 | Temps réel | `event.subscribe()` : flux d'événements (messages, morceaux de réponse, fichiers modifiés, permissions, fin de session) |
 | Coût | `tokens` et `cost` dans chaque message de l'assistant |
 | Confirmations | événements de permission + réponse via l'API |
-| Fournisseurs et modèles disponibles | `provider.list()` : tous les fournisseurs, ceux qui sont connectés, et pour chaque modèle ses capacités (outils, raisonnement, images) et son prix |
-| Connecter un fournisseur | `auth.set({ path: { id }, body })` : la clé est stockée par opencode, jamais par nous |
+| Fournisseurs et modèles disponibles | `provider.list()` : tout le catalogue models.dev (**326 fournisseurs, 9 863 modèles, 8 Mo** mesurés). On ne garde que les modèles qui appellent des outils et lisent et écrivent du texte, et les fournisseurs qui en ont au moins un. L'API sépare la liste des fournisseurs (`GET /api/fournisseurs`) des modèles d'un fournisseur (`GET /api/fournisseurs/:id/modeles`). Le catalogue est gardé en mémoire et relu après une connexion ou un redémarrage |
+| Connecter un fournisseur | `auth.set({ providerID, auth: { type: "api", key } })` : la clé est stockée par opencode (dans son dossier de données, partagé avec mes autres usages d'opencode), jamais par nous. **Prise en compte sans redémarrage.** opencode accepte une clé pour un fournisseur inexistant : on vérifie l'identifiant avant. Les fournisseurs qui ne se connectent que par compte (`provider.auth()` sans méthode `api`, ex. GitHub Copilot) sont refusés avec un message qui renvoie vers `opencode auth login` |
 
 **Génération de la configuration** : à partir des classes et des agents, l'adaptateur produit un `agent.equipe-<id>` par agent (permissions, outils, limites) et un serveur MCP par agent. Le préfixe évite d'écraser les agents natifs d'opencode (`build`, `plan`…).
 

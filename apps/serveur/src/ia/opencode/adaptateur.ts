@@ -7,16 +7,32 @@
  * - le modèle et le contexte composé sont passés à chaque message.
  */
 import { createServer } from "node:net";
-import type { AgentResolu, EtatFournisseurIA, EvenementIA, RefSession } from "@monequipe/commun";
+import type {
+  AgentResolu,
+  EtatFournisseurIA,
+  EvenementIA,
+  ModeleIA,
+  RefSession,
+  ResumeFournisseur,
+} from "@monequipe/commun";
 import {
   createOpencodeClient,
   createOpencodeServer,
   type OpencodeClient,
+  type Provider,
 } from "@opencode-ai/sdk/v2";
 import { ErreurMetier } from "../../erreurs";
 import type { DefinitionEquipe, Envoi, FournisseurIA } from "../fournisseur";
 import { genererConfiguration, nomAgentOpencode } from "./configuration";
 import { TraducteurEvenements } from "./evenements";
+import {
+  accepteCle,
+  type CatalogueOpencode,
+  type MethodesConnexion,
+  modelesFournisseur,
+  resumerCatalogue,
+  resumerFournisseur,
+} from "./fournisseurs";
 
 export interface OptionsOpencode {
   /** Port d'`opencode serve` ; par défaut, un port libre. */
@@ -55,6 +71,10 @@ export class FournisseurOpencode implements FournisseurIA {
   private configurationCourante?: string;
   private readonly ecouteurs = new Set<(e: EvenementIA) => void>();
   private traducteur = new TraducteurEvenements();
+  private catalogueCourant?: Promise<{
+    catalogue: CatalogueOpencode;
+    methodes: MethodesConnexion;
+  }>;
 
   /** Sessions en train de travailler : on ne redémarre pas sous leurs pieds. */
   private readonly occupees = new Set<string>();
@@ -145,6 +165,42 @@ export class FournisseurOpencode implements FournisseurIA {
     if (r.error) throw this.erreurAppel("interruption", r.error);
   }
 
+  async fournisseurs(): Promise<ResumeFournisseur[]> {
+    const { catalogue, methodes } = await this.catalogue();
+    return resumerCatalogue(catalogue, methodes);
+  }
+
+  async modeles(fournisseur: string): Promise<ModeleIA[]> {
+    const { catalogue } = await this.catalogue();
+    return modelesFournisseur(this.trouverFournisseur(catalogue, fournisseur));
+  }
+
+  async connecter(fournisseur: string, cle: string): Promise<ResumeFournisseur> {
+    const { catalogue, methodes } = await this.catalogue();
+    const p = this.trouverFournisseur(catalogue, fournisseur);
+    if (!accepteCle(p.id, methodes)) {
+      throw new ErreurMetier(
+        "cle_non_acceptee",
+        `${p.name} ne se connecte pas par clé d'API : utilise la commande « opencode auth login ».`,
+        422,
+      );
+    }
+    const r = await (await this.client()).auth.set({
+      providerID: p.id,
+      auth: { type: "api", key: cle },
+    });
+    if (r.error) throw this.erreurAppel("enregistrement de la clé", r.error);
+    return this.resumeApres(p.id);
+  }
+
+  async deconnecter(fournisseur: string): Promise<ResumeFournisseur> {
+    const { catalogue } = await this.catalogue();
+    const p = this.trouverFournisseur(catalogue, fournisseur);
+    const r = await (await this.client()).auth.remove({ providerID: p.id });
+    if (r.error) throw this.erreurAppel("suppression de la clé", r.error);
+    return this.resumeApres(p.id);
+  }
+
   abonner(ecouteur: (e: EvenementIA) => void): () => void {
     this.ecouteurs.add(ecouteur);
     return () => this.ecouteurs.delete(ecouteur);
@@ -166,6 +222,38 @@ export class FournisseurOpencode implements FournisseurIA {
       throw new ErreurMetier("ia_indisponible", `opencode n'est pas démarré${detail}.`, 503);
     }
     return this.clientCourant;
+  }
+
+  /**
+   * Catalogue des fournisseurs, gardé en mémoire : il pèse 8 Mo. Il est relu après
+   * une connexion, une déconnexion ou un redémarrage d'opencode.
+   */
+  private catalogue(): Promise<{ catalogue: CatalogueOpencode; methodes: MethodesConnexion }> {
+    if (!this.catalogueCourant) {
+      const charge = (async () => {
+        const client = await this.client();
+        const [liste, auth] = await Promise.all([client.provider.list(), client.provider.auth()]);
+        if (!liste.data) throw this.erreurAppel("liste des fournisseurs", liste.error);
+        return { catalogue: liste.data, methodes: auth.data ?? {} };
+      })();
+      this.catalogueCourant = charge;
+      charge.catch(() => {
+        if (this.catalogueCourant === charge) this.catalogueCourant = undefined;
+      });
+    }
+    return this.catalogueCourant;
+  }
+
+  private trouverFournisseur(catalogue: CatalogueOpencode, id: string): Provider {
+    const p = catalogue.all.find((f) => f.id === id);
+    if (!p) throw new ErreurMetier("fournisseur_inconnu", `Fournisseur inconnu : ${id}.`, 404);
+    return p;
+  }
+
+  private async resumeApres(id: string): Promise<ResumeFournisseur> {
+    this.catalogueCourant = undefined;
+    const { catalogue, methodes } = await this.catalogue();
+    return resumerFournisseur(this.trouverFournisseur(catalogue, id), catalogue, methodes);
   }
 
   private erreurAppel(action: string, erreur: unknown): ErreurMetier {
@@ -208,6 +296,7 @@ export class FournisseurOpencode implements FournisseurIA {
     this.serveur = undefined;
     this.clientCourant = undefined;
     this.configurationCourante = undefined;
+    this.catalogueCourant = undefined;
     this.occupees.clear();
     this.etatCourant = { etat: "arrete" };
   }

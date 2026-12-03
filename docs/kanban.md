@@ -18,14 +18,12 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 
 ## 🟦 Prêt
 
-- [ ] **S1-13** · Chat avec un agent, historique JSONL · L
-- [ ] **S1-09** · Fournisseurs et modèles, clés d'API · S
 - [ ] **S1-12** · Explorateur côté serveur + sélecteur de dossiers · M
 - [ ] **S1-16** · Squelette web, SSE, thème · M
 
 ## 🟨 En cours
 
-*(vide)*
+- [ ] **S1-13** · Chat avec un agent, historique JSONL · L
 
 ## 🟪 En revue
 
@@ -51,6 +49,7 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 - [x] **S1-07** · Gestion des classes, agents et gammes + commits (routes `/api/classes`, `/api/agents`)
 - [x] **S1-10** · Composition du contexte v1 (~1 700 tokens par classe, mesuré)
 - [x] **S1-08** · Interface `FournisseurIA` + adaptateur opencode (testé contre un vrai `opencode serve`)
+- [x] **S1-09** · Fournisseurs et modèles, clés d'API (routes `/api/fournisseurs`)
 
 ---
 
