@@ -14,7 +14,12 @@ export interface LigneJournal {
 }
 
 const extrait = (texte: string, max = 80) => {
-  const ligne = texte.replace(/\s+/g, " ").trim();
+  // Sans les marques de Markdown (titres, gras, code) : un extrait se lit d'un coup d'œil.
+  const ligne = texte
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/[*_`]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
   return ligne.length <= max ? ligne : `${ligne.slice(0, max - 1)}…`;
 };
 

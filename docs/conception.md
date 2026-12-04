@@ -676,6 +676,15 @@ Autres règles :
 - **Écran étroit** : sous 1 100 px, le journal passe derrière un bouton de la barre du bas ; sous 700 px, les colonnes s'empilent.
 - La colonne de droite montre les événements de la plateforme en attendant le journal d'équipe (S2-10). L'activité en direct des chats (`chat.direct`), trop fréquente, n'y figure pas.
 
+**Vue chat (S1-20)** :
+- L'historique est relu à l'ouverture et après chaque reconnexion. La réponse en cours s'assemble ensuite à partir des événements `chat.direct` : texte, outils en cours et terminés, fichiers touchés, nouvel essai. Le message complet (`chat.message`) la remplace à la fin.
+- Les réponses des agents sont rendues en Markdown (**marked**), puis **nettoyées par DOMPurify** : un modèle peut produire du HTML actif. Les liens s'ouvrent dans un nouvel onglet, sans accès à la page.
+- Affichage compact : outils repliés (« 🔧 2 outils utilisés », dépliables), fichiers en puces cliquables (vers l'aperçu), puis une ligne de détail (modèle, tokens dont cache, coût, durée).
+- Entrée envoie, Maj+Entrée va à la ligne. Pendant une réponse, le bouton devient « Interrompre ». Un agent sans modèle ou désactivé ne peut pas recevoir de message, et la raison est affichée avec un lien vers les gammes.
+- Le fil suit la fin de la conversation, sauf si je suis remonté lire plus haut.
+
+**Vue fournisseurs (S1-22)** : gammes en tête (modèle choisi, nombre d'agents concernés, « à régler » si une gamme utilisée est vide), puis les fournisseurs connectés, et une recherche parmi les autres avec la connexion par clé dans la ligne. Le sélecteur de modèle (fournisseur connecté, puis modèle avec prix, contexte et capacités) est réutilisé par les paramètres d'agent.
+
 ### 14.2 Vues
 
 | Vue | Contenu |

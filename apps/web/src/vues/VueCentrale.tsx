@@ -4,6 +4,7 @@
  */
 import type { ReactNode } from "react";
 import { useEtat } from "../etat/react";
+import { VueChat } from "./VueChat";
 import { VueFournisseurs } from "./VueFournisseurs";
 
 function Vue({
@@ -80,57 +81,6 @@ function Accueil() {
   );
 }
 
-function Chat({ agentId }: { agentId: string }) {
-  const agent = useEtat((e) => e.agents?.find((a) => a.id === agentId));
-  const projet = useEtat((e) => e.projets?.find((p) => p.id === e.projetActif));
-  const agents = useEtat((e) => e.agents);
-
-  if (agents !== null && !agent) {
-    return (
-      <Vue titre="Agent introuvable">
-        <div className="encart">
-          <p>Aucun agent « {agentId} » dans l'équipe.</p>
-        </div>
-      </Vue>
-    );
-  }
-  return (
-    <Vue
-      titre={
-        <>
-          {agent && (
-            <span
-              className="pastille"
-              style={{ background: agent.classe.couleur, display: "inline-block", marginRight: 8 }}
-            />
-          )}
-          {agent?.nom ?? agentId}
-        </>
-      }
-      sousTitre={
-        agent
-          ? [
-              agent.nom !== agent.classe.nom ? agent.classe.nom : null,
-              projet ? `dans ${projet.nom}` : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")
-          : undefined
-      }
-    >
-      <AVenir carte="S1-20">
-        <h2>Conversation</h2>
-        <p>Messages en direct, outils utilisés et fichiers touchés, bouton interrompre.</p>
-        {agent && !agent.modele && (
-          <p>
-            ⚠️ Cet agent n'a pas encore de modèle : règle la gamme « {String(agent.choixModele)} ».
-          </p>
-        )}
-      </AVenir>
-    </Vue>
-  );
-}
-
 export function VueCentrale() {
   const vue = useEtat((e) => e.vue);
   let contenu: ReactNode;
@@ -139,7 +89,7 @@ export function VueCentrale() {
       contenu = <Accueil />;
       break;
     case "chat":
-      contenu = <Chat agentId={vue.agent} />;
+      contenu = <VueChat agentId={vue.agent} />;
       break;
     case "fichier":
       contenu = (

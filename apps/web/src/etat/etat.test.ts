@@ -190,6 +190,20 @@ describe("decrireEvenement", () => {
     ).toMatchObject({ texte: "Inès : model not supported", alerte: true });
   });
 
+  it("retire le Markdown des extraits", () => {
+    expect(
+      decrireEvenement(
+        evt({
+          type: "chat.message",
+          projetId: "a",
+          agent: "analyste",
+          message: message("agent", "# Titre\n\nUn **mot** et du `code`"),
+        }),
+        nom,
+      )?.texte,
+    ).toBe("Inès → moi : Titre Un mot et du code");
+  });
+
   it("décrit les fournisseurs et les gammes", () => {
     expect(
       decrireEvenement(
