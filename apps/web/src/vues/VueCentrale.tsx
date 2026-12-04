@@ -4,6 +4,7 @@
  */
 import type { ReactNode } from "react";
 import { useEtat } from "../etat/react";
+import { VueFournisseurs } from "./VueFournisseurs";
 
 function Vue({
   titre,
@@ -161,14 +162,7 @@ export function VueCentrale() {
       );
       break;
     case "fournisseurs":
-      contenu = (
-        <Vue titre="Fournisseurs et modèles">
-          <AVenir carte="S1-22">
-            <h2>Fournisseurs</h2>
-            <p>Connecter un fournisseur par clé d'API, choisir les modèles des gammes.</p>
-          </AVenir>
-        </Vue>
-      );
+      contenu = <VueFournisseurs />;
       break;
   }
   return <main className="colonne-centre">{contenu}</main>;

@@ -19,14 +19,12 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 ## 🟦 Prêt
 
 - [ ] **S1-15** · Routes API de l'étape 1 · M
-- [ ] **S1-20** · Vue chat · L
-- [ ] **S1-22** · Vue fournisseurs et gammes · S
 - [ ] **S1-21** · Paramètres d'agent et de classe (fournisseur, modèle…) · M
 - [ ] **S1-23** · Éditeur d'âme et de leçons · S
 
 ## 🟨 En cours
 
-*(vide)*
+- [ ] **S1-20** · Vue chat · L
 
 ## 🟪 En revue
 
@@ -57,6 +55,7 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 - [x] **S1-14** · Reprise d'une session perdue, avec résumé de l'historique
 - [x] **S1-12** · Explorateur côté serveur + sélecteur de dossiers (chemins confinés au projet, aperçu HTML en bac à sable)
 - [x] **S1-16** · Squelette web : 3 colonnes, temps réel, thème clair/sombre
+- [x] **S1-22** · Vue fournisseurs et gammes (testée dans un vrai navigateur)
 
 ---
 

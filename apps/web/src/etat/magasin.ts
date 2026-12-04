@@ -2,7 +2,14 @@
  * État de l'interface. Les règles qui appliquent les événements du serveur sont des
  * fonctions pures (testées sans navigateur) ; le magasin ne fait que les enchaîner.
  */
-import type { AgentResolu, EtatEquipe, EtatSante, Evenement, Projet } from "@monequipe/commun";
+import type {
+  AgentResolu,
+  EtatEquipe,
+  EtatSante,
+  Evenement,
+  Projet,
+  ResumeFournisseur,
+} from "@monequipe/commun";
 import { decrireEvenement, type LigneJournal } from "./journal";
 import { ACCUEIL, type Vue } from "./navigation";
 
@@ -22,6 +29,10 @@ export interface EtatApp {
   /** `null` : pas encore chargé. */
   projets: Projet[] | null;
   agents: AgentResolu[] | null;
+  /** Chargés à la demande (vue Fournisseurs, choix d'un modèle). */
+  fournisseurs: ResumeFournisseur[] | null;
+  /** Pourquoi la liste des fournisseurs n'a pas pu être chargée (opencode arrêté…). */
+  erreurFournisseurs: string | null;
   projetActif: string | null;
   /** Agents en train de répondre dans un chat (`projet/agent`). */
   reponsesEnCours: string[];
@@ -30,7 +41,7 @@ export interface EtatApp {
   alertes: Alerte[];
 }
 
-export type Donnee = "sante" | "equipe" | "projets" | "agents";
+export type Donnee = "sante" | "equipe" | "projets" | "agents" | "fournisseurs";
 
 export const JOURNAL_MAX = 300;
 
@@ -40,6 +51,8 @@ export const ETAT_INITIAL: EtatApp = {
   equipe: null,
   projets: null,
   agents: null,
+  fournisseurs: null,
+  erreurFournisseurs: null,
   projetActif: null,
   reponsesEnCours: [],
   vue: ACCUEIL,
@@ -90,6 +103,17 @@ export function appliquerEvenement(
     }
     case "equipe.modifiee":
       recharger.push("equipe", "agents");
+      break;
+    case "fournisseur.modifie":
+      if (etat.fournisseurs) {
+        const f = e.fournisseur;
+        const liste = etat.fournisseurs.map((x) => (x.id === f.id ? f : x));
+        // Les connectés restent en tête de liste.
+        suivant = {
+          ...etat,
+          fournisseurs: [...liste.filter((x) => x.connecte), ...liste.filter((x) => !x.connecte)],
+        };
+      }
       break;
     case "chat.message": {
       const cle = `${e.projetId}/${e.agent}`;

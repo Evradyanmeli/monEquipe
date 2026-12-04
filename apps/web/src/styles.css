@@ -523,3 +523,223 @@ button {
   flex: 1;
   margin: 0;
 }
+
+/* ── Formulaires ───────────────────────────────────────────────────────────── */
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--texte);
+  background: var(--surface);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-petit);
+  padding: 6px 9px;
+  min-width: 0;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-doux);
+}
+
+select:disabled,
+input:disabled,
+textarea:disabled {
+  opacity: 0.6;
+}
+
+.bouton {
+  padding: 5px 12px;
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-petit);
+  background: var(--surface);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.bouton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.bouton:hover:not(:disabled) {
+  background: var(--survol);
+}
+
+.bouton-principal {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--sur-accent);
+  font-weight: 550;
+}
+
+.bouton-principal:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+
+.bouton-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.texte-doux {
+  color: var(--texte-doux);
+}
+
+.texte-faible {
+  color: var(--texte-faible);
+  font-size: 12.5px;
+}
+
+.texte-erreur {
+  margin: 6px 0 0;
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.etiquette-attention {
+  background: color-mix(in srgb, var(--attention) 18%, transparent);
+  color: var(--attention);
+}
+
+/* ── Pages (fournisseurs, paramètres…) ─────────────────────────────────────── */
+
+.page {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.page > section + section {
+  margin-top: 32px;
+}
+
+.page h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.page h2 + .texte-doux {
+  margin: 0 0 14px;
+}
+
+.sous-section {
+  margin: 18px 0 8px;
+  color: var(--texte-faible);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cartes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.carte {
+  padding: 14px 16px;
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon);
+  background: var(--surface);
+}
+
+.carte h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 2px;
+  font-size: 14px;
+}
+
+.carte p {
+  margin: 0;
+}
+
+.carte-gamme {
+  display: grid;
+  grid-template-columns: minmax(160px, 0.7fr) minmax(0, 2fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .carte-gamme {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.choix-modele-ligne {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.6fr);
+  gap: 6px;
+}
+
+.choix-modele-detail {
+  margin: 6px 0 0;
+  color: var(--texte-faible);
+  font-size: 12px;
+}
+
+.liste-fournisseurs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon);
+  background: var(--surface);
+}
+
+.ligne-fournisseur {
+  padding: 10px 14px;
+}
+
+.ligne-fournisseur + .ligne-fournisseur {
+  border-top: 1px solid var(--bord);
+}
+
+.ligne-fournisseur-entete {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ligne-fournisseur-nom {
+  font-weight: 550;
+}
+
+.formulaire-cle {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.formulaire-cle input {
+  flex: 1;
+}
+
+.ligne-fournisseur > .texte-faible {
+  margin: 6px 0 0;
+}
+
+.champ-recherche {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.encart-erreur {
+  padding: 12px 14px;
+  border: 1px solid var(--danger);
+  border-radius: var(--rayon);
+  background: var(--danger-doux);
+}
+
+.encart-erreur p {
+  margin: 0 0 6px;
+}

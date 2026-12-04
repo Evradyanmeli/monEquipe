@@ -9,6 +9,7 @@ import {
   type Evenement,
   NOM_EVENEMENT_SSE,
   type Projet,
+  type ResumeFournisseur,
 } from "@monequipe/commun";
 import { api, ErreurClient } from "../api/client";
 import { appliquerEvenement, choisirProjetActif, type Donnee, type Magasin } from "./magasin";
@@ -37,6 +38,7 @@ export class Connexion {
   private source?: EventSource;
   private minuteurSante?: ReturnType<typeof setTimeout>;
   private dejaConnecte = false;
+  private readonly ecouteurs = new Set<(e: Evenement) => void>();
 
   constructor(private readonly magasin: Magasin) {}
 
@@ -50,9 +52,16 @@ export class Connexion {
     };
   }
 
+  /** Reçoit chaque événement du serveur (après sa prise en compte par le magasin). */
+  ecouter(ecouteur: (e: Evenement) => void): () => void {
+    this.ecouteurs.add(ecouteur);
+    return () => this.ecouteurs.delete(ecouteur);
+  }
+
   async chargerTout(): Promise<void> {
     await Promise.all([this.charger("sante"), this.charger("projets"), this.charger("equipe")]);
     await this.charger("agents");
+    if (this.magasin.etat.fournisseurs) await this.charger("fournisseurs");
   }
 
   async charger(donnee: Donnee): Promise<void> {
@@ -81,8 +90,19 @@ export class Connexion {
           this.magasin.modifier({ agents });
           break;
         }
+        case "fournisseurs":
+          this.magasin.modifier({
+            fournisseurs: await api<ResumeFournisseur[]>("/api/fournisseurs"),
+            erreurFournisseurs: null,
+          });
+          break;
       }
     } catch (e) {
+      if (donnee === "fournisseurs") {
+        // Fréquent (opencode pas encore prêt) : affiché dans la vue, pas en alerte.
+        this.magasin.modifier({ erreurFournisseurs: e instanceof Error ? e.message : String(e) });
+        return;
+      }
       if (donnee === "sante") {
         this.magasin.modifier({ sante: null });
         return; // signalé par la barre d'état
@@ -119,6 +139,13 @@ export class Connexion {
         return etat;
       });
       void this.rechargerDans(aRecharger);
+      for (const ecouteur of this.ecouteurs) {
+        try {
+          ecouteur(evenement);
+        } catch (err) {
+          console.error("Écouteur d'événements en erreur :", err);
+        }
+      }
     });
   }
 
