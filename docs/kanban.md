@@ -1,7 +1,7 @@
 # monEquipe : kanban
 
 > Suivi au jour le jour du [plan de réalisation](plan-realisation.md). Le détail de chaque carte (dépendances, critère « fini quand ») est dans le plan.
-> Dernière mise à jour : 2026-12-03 (étape 1 : premier vrai chat avec un agent)
+> Dernière mise à jour : 2026-12-03 (étape 1 : serveur de base terminé)
 
 ## Règles
 
@@ -19,10 +19,11 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 ## 🟦 Prêt
 
 - [ ] **S1-16** · Squelette web, SSE, thème · M
+- [ ] **S1-15** · Routes API de l'étape 1 · M
 
 ## 🟨 En cours
 
-- [ ] **S1-12** · Explorateur côté serveur + sélecteur de dossiers · M
+*(vide)*
 
 ## 🟪 En revue
 
@@ -51,6 +52,7 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 - [x] **S1-09** · Fournisseurs et modèles, clés d'API (routes `/api/fournisseurs`)
 - [x] **S1-13** · Chat avec un agent, historique JSONL (testé de bout en bout avec un vrai modèle)
 - [x] **S1-14** · Reprise d'une session perdue, avec résumé de l'historique
+- [x] **S1-12** · Explorateur côté serveur + sélecteur de dossiers (chemins confinés au projet, aperçu HTML en bac à sable)
 
 ---
 
@@ -58,8 +60,6 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 
 ### Étape 1 : Socle
 
-**Chats**
-- [ ] **S1-15** · Routes API de l'étape 1 · M
 
 **Interface**
 - [ ] **S1-17** · Panneau projets · M

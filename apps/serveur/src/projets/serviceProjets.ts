@@ -66,6 +66,19 @@ export class ServiceProjets {
     return this.decrire(connu);
   }
 
+  /** Projet dont le dossier existe encore (409 sinon) : pour y lire ou y travailler. */
+  async ouvert(id: string): Promise<Projet> {
+    const projet = await this.obtenir(id);
+    if (projet.etat === "introuvable") {
+      throw new ErreurMetier(
+        "projet_introuvable",
+        `Le dossier du projet n'existe plus : ${projet.chemin}.`,
+        409,
+      );
+    }
+    return projet;
+  }
+
   /** Crée un nouveau dossier de projet dans `parent`. */
   async creer(parentBrut: string, nomBrut: string, initGit: boolean): Promise<Projet> {
     const parent = exigerCheminAbsolu(parentBrut, "Le dossier parent");

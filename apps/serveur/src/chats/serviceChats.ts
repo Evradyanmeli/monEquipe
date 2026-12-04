@@ -97,7 +97,7 @@ export class ServiceChats {
   }
 
   async etat(projetId: string, agentId: string): Promise<EtatChat> {
-    const projet = await this.projetOuvert(projetId);
+    const projet = await this.projets.ouvert(projetId);
     this.equipe.agent(agentId); // 404 si l'agent est inconnu
     return {
       agent: agentId,
@@ -116,7 +116,7 @@ export class ServiceChats {
     if (message.length > MESSAGE_MAX) {
       throw new ErreurMetier("message_trop_long", "Le message dépasse 100 000 caractères.", 422);
     }
-    const projet = await this.projetOuvert(projetId);
+    const projet = await this.projets.ouvert(projetId);
     const agent = this.equipe.agent(agentId);
     if (!agent.actif) {
       throw new ErreurMetier("agent_inactif", `${agent.nom} est désactivé.`, 409);
@@ -205,7 +205,7 @@ export class ServiceChats {
 
   /** Interrompt la réponse en cours. Sans effet si l'agent ne répond pas. */
   async interrompre(projetId: string, agentId: string): Promise<boolean> {
-    const projet = await this.projetOuvert(projetId);
+    const projet = await this.projets.ouvert(projetId);
     const enCours = this.reponseDe(projetId, agentId);
     if (!enCours) return false;
     enCours[1].interrompu = true;
@@ -214,18 +214,6 @@ export class ServiceChats {
   }
 
   // ── Interne ─────────────────────────────────────────────────────────────────
-
-  private async projetOuvert(projetId: string): Promise<Projet> {
-    const projet = await this.projets.obtenir(projetId);
-    if (projet.etat === "introuvable") {
-      throw new ErreurMetier(
-        "projet_introuvable",
-        `Le dossier du projet n'existe plus : ${projet.chemin}.`,
-        409,
-      );
-    }
-    return projet;
-  }
 
   private reponseDe(projetId: string, agentId: string): [string, ReponseEnCours] | undefined {
     for (const entree of this.enCours) {

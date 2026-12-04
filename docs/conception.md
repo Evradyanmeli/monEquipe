@@ -691,6 +691,13 @@ Autres règles :
 
 Le navigateur ne peut pas ouvrir une boîte de dialogue de fichiers du système : c'est le **serveur** qui fournit un petit sélecteur de dossiers (navigation dans l'arborescence du PC).
 
+**Explorateur (S1-12)** :
+- **Aucun chemin ne sort du projet** : ni `../`, ni chemin absolu, ni lien symbolique qui pointe ailleurs. La vérification se fait sur le chemin réel, une fois les liens résolus. Un lien qui sort du projet est affiché, signalé, mais ne s'ouvre pas.
+- Sont masqués : `.git`, `node_modules`, les caches (`.next`, `__pycache__`, `.venv`…) et `.monequipe/local/`. L'historique (`.monequipe/chats/`…) reste visible.
+- L'aperçu d'un fichier texte est coupé au-delà de 1 Mo. Un fichier est binaire s'il contient un octet nul ou trop de caractères invalides.
+- **Fichiers bruts dans un bac à sable** : `/brut/` sert les images et les pages HTML avec `Content-Security-Policy: sandbox`, sans `allow-same-origin`. Une page écrite par un agent s'affiche et exécute ses scripts, mais avec une origine opaque : elle **ne peut pas appeler l'API** de la plateforme avec mes droits. Le chemin est dans l'URL pour que la page retrouve ses CSS, scripts et images par des liens relatifs.
+- Le sélecteur ne liste que des dossiers (jamais de fichiers) et signale ceux qui sont déjà des projets (`.monequipe/projet.json`). Les dossiers cachés ne sont listés qu'à la demande.
+
 ### 14.4 Paramètres d'un agent
 
 ```
@@ -736,8 +743,9 @@ GET    /api/agents                  POST   /api/agents               (depuis une
 PUT    /api/agents/:id              DELETE /api/agents/:id
 
 GET    /api/projets                 POST   /api/projets              (nouveau | existant)
-GET    /api/projets/:id/arbre?chemin=...
-GET    /api/projets/:id/fichier?chemin=...
+GET    /api/projets/:id/arbre?chemin=...       (un niveau, déplié à la demande)
+GET    /api/projets/:id/fichier?chemin=...     (aperçu : texte + langage, image, binaire)
+GET    /api/projets/:id/brut/<chemin>          (fichier brut, dans un bac à sable)
 POST   /api/projets/:id/cloturer
 
 GET    /api/projets/:id/chats/:agent           (historique + réponse en cours ?)
@@ -756,7 +764,7 @@ POST   /api/fournisseurs/:id/connexion         (enregistre la clé via opencode)
 GET    /api/equipe/gammes           PUT    /api/equipe/gammes        (puissant / moyen / léger)
 
 POST   /api/permissions/:id                    (autoriser / refuser)
-GET    /api/systeme/dossiers?chemin=...        (sélecteur de dossiers)
+GET    /api/systeme/dossiers?chemin=...&caches=1  (sélecteur de dossiers)
 GET    /api/equipe/versions         POST   /api/equipe/restaurer
 
 ALL    /mcp/:agent                             serveur MCP « équipe » (utilisé par les agents)

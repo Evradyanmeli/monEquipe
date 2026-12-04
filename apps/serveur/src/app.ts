@@ -4,6 +4,7 @@ import { z } from "zod";
 import { routesChats } from "./api/chats";
 import { routesAgents, routesClasses, routesEquipe } from "./api/equipe";
 import { routesEvenements } from "./api/evenements";
+import { routesExplorateur, routesSysteme } from "./api/explorateur";
 import { routesFournisseurs } from "./api/fournisseurs";
 import { routesProjets } from "./api/projets";
 import { ServiceChats } from "./chats/serviceChats";
@@ -72,6 +73,8 @@ export function creerApp(deps: Dependances): Hono {
   app.route("/api/evenements", routesEvenements(deps.bus));
   app.route("/api/projets", routesProjets(deps.projets));
   app.route("/api/projets", routesChats(deps.chats));
+  app.route("/api/projets", routesExplorateur(deps.projets));
+  app.route("/api/systeme", routesSysteme());
   app.route("/api/equipe", routesEquipe(deps.equipe));
   app.route("/api/agents", routesAgents(deps.equipe));
   app.route("/api/classes", routesClasses(deps.equipe));
