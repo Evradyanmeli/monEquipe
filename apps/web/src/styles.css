@@ -18,6 +18,13 @@
   --danger: #c92a2a;
   --danger-doux: #fdecec;
   --ombre: 0 4px 16px rgb(15 23 42 / 0.08);
+  --code-mot-cle: #a626a4;
+  --code-chaine: #50a14f;
+  --code-commentaire: #8a94a3;
+  --code-nombre: #b76b01;
+  --code-titre: #4078f2;
+  --code-attribut: #986801;
+  --code-balise: #e45649;
 
   --police: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --police-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
@@ -44,6 +51,13 @@
     --danger: #ff6b6b;
     --danger-doux: #3a1d1f;
     --ombre: 0 4px 16px rgb(0 0 0 / 0.4);
+    --code-mot-cle: #c678dd;
+    --code-chaine: #98c379;
+    --code-commentaire: #6f7986;
+    --code-nombre: #d19a66;
+    --code-titre: #61afef;
+    --code-attribut: #e5c07b;
+    --code-balise: #e06c75;
   }
 }
 
@@ -65,6 +79,13 @@
   --danger: #ff6b6b;
   --danger-doux: #3a1d1f;
   --ombre: 0 4px 16px rgb(0 0 0 / 0.4);
+  --code-mot-cle: #c678dd;
+  --code-chaine: #98c379;
+  --code-commentaire: #6f7986;
+  --code-nombre: #d19a66;
+  --code-titre: #61afef;
+  --code-attribut: #e5c07b;
+  --code-balise: #e06c75;
 }
 
 /* ── Base ──────────────────────────────────────────────────────────────────── */
@@ -553,7 +574,10 @@ textarea:disabled {
 }
 
 .bouton {
+  display: inline-block;
   padding: 5px 12px;
+  color: inherit;
+  text-decoration: none;
   border: 1px solid var(--bord);
   border-radius: var(--rayon-petit);
   background: var(--surface);
@@ -1149,4 +1173,184 @@ textarea:disabled {
   border: 1px solid var(--bord);
   border-radius: var(--rayon-petit);
   background: var(--fond);
+}
+
+/* ── Explorateur ───────────────────────────────────────────────────────────── */
+
+.arbre {
+  margin: 2px 0 6px;
+}
+
+.arbre-element {
+  gap: 5px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  font-size: 13px;
+}
+
+.arbre-element:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.arbre-chevron {
+  width: 10px;
+  color: var(--texte-faible);
+  font-size: 11px;
+}
+
+.arbre-info {
+  padding: 3px 8px;
+  color: var(--texte-faible);
+  font-size: 12px;
+}
+
+.vue-fichier {
+  padding: 16px 20px;
+}
+
+.avertissement {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: var(--rayon-petit);
+  background: color-mix(in srgb, var(--attention) 14%, transparent);
+  font-size: 13px;
+}
+
+.code {
+  display: flex;
+  min-width: 0;
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon);
+  background: var(--surface);
+  overflow: auto;
+  font-family: var(--police-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.code pre {
+  margin: 0;
+  padding: 12px 14px;
+}
+
+.code .code-numeros {
+  position: sticky;
+  left: 0;
+  min-width: 3.2em;
+  padding-right: 10px;
+  border-right: 1px solid var(--bord);
+  background: var(--surface-2);
+  color: var(--texte-faible);
+  text-align: right;
+  user-select: none;
+}
+
+.code-texte {
+  flex: 1;
+  tab-size: 2;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-built_in,
+.hljs-doctag {
+  color: var(--code-mot-cle);
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-meta .hljs-string {
+  color: var(--code-chaine);
+}
+
+.hljs-comment,
+.hljs-quote {
+  color: var(--code-commentaire);
+  font-style: italic;
+}
+
+.hljs-number,
+.hljs-literal,
+.hljs-symbol,
+.hljs-bullet {
+  color: var(--code-nombre);
+}
+
+.hljs-title,
+.hljs-section,
+.hljs-function .hljs-title {
+  color: var(--code-titre);
+}
+
+.hljs-attr,
+.hljs-attribute,
+.hljs-type,
+.hljs-variable,
+.hljs-template-variable {
+  color: var(--code-attribut);
+}
+
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-deletion {
+  color: var(--code-balise);
+}
+
+.hljs-emphasis {
+  font-style: italic;
+}
+
+.hljs-strong {
+  font-weight: 700;
+}
+
+.apercu-html {
+  width: 100%;
+  height: calc(100vh - 160px);
+  min-height: 360px;
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon);
+  /* Une page sans fond défini s'affiche sur du blanc, comme dans un navigateur. */
+  background: #ffffff;
+}
+
+.apercu-image {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon);
+  /* Damier : rend visibles les zones transparentes. */
+  background:
+    repeating-conic-gradient(var(--surface-2) 0% 25%, var(--surface) 0% 50%) 50% / 20px 20px;
+}
+
+.apercu-image img {
+  max-width: 100%;
+  max-height: calc(100vh - 220px);
+}
+
+.apercu-markdown {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 24px 32px;
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon);
+  background: var(--surface);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+.markdown img {
+  max-width: 100%;
+}
+
+/* Listes de cases à cocher : la case remplace la puce. */
+.markdown li:has(> input[type="checkbox"]) {
+  list-style: none;
+  margin-left: -18px;
 }

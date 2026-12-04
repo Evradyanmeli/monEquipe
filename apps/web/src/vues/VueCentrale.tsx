@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 import { useEtat } from "../etat/react";
 import { VueChat } from "./VueChat";
+import { VueFichier } from "./VueFichier";
 import { VueFournisseurs } from "./VueFournisseurs";
 
 function Vue({
@@ -92,14 +93,7 @@ export function VueCentrale() {
       contenu = <VueChat agentId={vue.agent} />;
       break;
     case "fichier":
-      contenu = (
-        <Vue titre={vue.chemin}>
-          <AVenir carte="S1-18">
-            <h2>Aperçu du fichier</h2>
-            <p>Code coloré, Markdown rendu, HTML affiché, images.</p>
-          </AVenir>
-        </Vue>
-      );
+      contenu = <VueFichier key={vue.chemin} chemin={vue.chemin} />;
       break;
     case "equipe":
       contenu = (

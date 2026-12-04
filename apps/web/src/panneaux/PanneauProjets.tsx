@@ -3,6 +3,7 @@ import type { Projet } from "@monequipe/commun";
 import { useState } from "react";
 import { api, ErreurClient } from "../api/client";
 import { choisirProjet, magasin, useEtat } from "../etat/react";
+import { Arbre } from "./Arbre";
 import { DialogueProjet } from "./DialogueProjet";
 
 async function retirer(p: Projet) {
@@ -24,6 +25,8 @@ export function PanneauProjets() {
   const projets = useEtat((e) => e.projets);
   const actif = useEtat((e) => e.projetActif);
   const [ajout, setAjout] = useState(false);
+  // Cliquer sur le projet déjà actif relit son arborescence.
+  const [lecture, setLecture] = useState(0);
 
   return (
     <section className="section" aria-labelledby="titre-projets">
@@ -51,28 +54,35 @@ export function PanneauProjets() {
       ) : (
         <ul className="liste">
           {projets.map((p) => (
-            <li key={p.id} className="ligne-projet">
-              <button
-                type="button"
-                className="element"
-                aria-current={p.id === actif}
-                onClick={() => choisirProjet(p.id)}
-                title={p.chemin}
-              >
-                <span aria-hidden="true">{p.etat === "introuvable" ? "⚠️" : "📁"}</span>
-                <span className="element-texte">{p.nom}</span>
-                {p.etat === "cloture" && <span className="element-detail">clôturé</span>}
-                {p.etat === "introuvable" && <span className="element-detail">introuvable</span>}
-              </button>
-              <button
-                type="button"
-                className="bouton-icone bouton-retirer"
-                title={`Retirer ${p.nom} de la liste`}
-                aria-label={`Retirer ${p.nom} de la liste`}
-                onClick={() => void retirer(p)}
-              >
-                ✕
-              </button>
+            <li key={p.id}>
+              <div className="ligne-projet">
+                <button
+                  type="button"
+                  className="element"
+                  aria-current={p.id === actif}
+                  onClick={() => (p.id === actif ? setLecture((n) => n + 1) : choisirProjet(p.id))}
+                  title={
+                    p.id === actif ? `${p.chemin}\n(cliquer pour relire les fichiers)` : p.chemin
+                  }
+                >
+                  <span aria-hidden="true">{p.etat === "introuvable" ? "⚠️" : "📁"}</span>
+                  <span className="element-texte">{p.nom}</span>
+                  {p.etat === "cloture" && <span className="element-detail">clôturé</span>}
+                  {p.etat === "introuvable" && <span className="element-detail">introuvable</span>}
+                </button>
+                <button
+                  type="button"
+                  className="bouton-icone bouton-retirer"
+                  title={`Retirer ${p.nom} de la liste`}
+                  aria-label={`Retirer ${p.nom} de la liste`}
+                  onClick={() => void retirer(p)}
+                >
+                  ✕
+                </button>
+              </div>
+              {p.id === actif && p.etat !== "introuvable" && (
+                <Arbre key={`${p.id}-${lecture}`} projet={p} />
+              )}
             </li>
           ))}
         </ul>

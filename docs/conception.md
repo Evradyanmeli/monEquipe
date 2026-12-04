@@ -685,6 +685,11 @@ Autres règles :
 
 **Vue fournisseurs (S1-22)** : gammes en tête (modèle choisi, nombre d'agents concernés, « à régler » si une gamme utilisée est vide), puis les fournisseurs connectés, et une recherche parmi les autres avec la connexion par clé dans la ligne. Le sélecteur de modèle (fournisseur connecté, puis modèle avec prix, contexte et capacités) est réutilisé par les paramètres d'agent.
 
+**Projets et explorateur (S1-17, S1-18)** :
+- « + » ouvre une fenêtre à deux onglets, *Nouveau projet* et *Dossier existant*, avec le sélecteur de dossiers du serveur : navigation, chemin collé, projets monEquipe signalés 📘. Le nom est vérifié avec les mêmes règles que le serveur, et les refus du serveur (dossier existant…) s'affichent dans la fenêtre. Retirer un projet de la liste ne supprime aucun fichier.
+- L'arborescence du projet actif s'affiche sous son nom, chargée dossier par dossier. Elle se déplie jusqu'au fichier ouvert (lien collé, puce d'un message du chat) et se relit quand un agent touche des fichiers du projet, ou quand je clique sur le projet actif.
+- Aperçu : code coloré (highlight.js, **chargé seulement à l'ouverture d'un fichier**, pas de coloration au-delà de 300 Ko), Markdown rendu et nettoyé (images et liens relatifs résolus depuis le dossier du fichier), page HTML dans une iframe `sandbox`, en plus de l'en-tête CSP du serveur. **Vérifié : le script d'une page de projet ne peut pas appeler l'API** (origine opaque, refus CORS). Les images s'affichent sur un damier qui révèle la transparence. Pour HTML et Markdown, on peut basculer entre le rendu et la source.
+
 ### 14.2 Vues
 
 | Vue | Contenu |

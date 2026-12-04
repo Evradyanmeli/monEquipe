@@ -1,7 +1,7 @@
 # monEquipe : kanban
 
 > Suivi au jour le jour du [plan de réalisation](plan-realisation.md). Le détail de chaque carte (dépendances, critère « fini quand ») est dans le plan.
-> Dernière mise à jour : 2026-12-03 (étape 1 : premier chat depuis l'interface)
+> Dernière mise à jour : 2026-12-03 (étape 1 : projets et explorateur)
 
 ## Règles
 
@@ -24,7 +24,7 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 
 ## 🟨 En cours
 
-- [ ] **S1-18** · Explorateur et aperçu des fichiers · M
+*(vide)*
 
 ## 🟪 En revue
 
@@ -58,6 +58,7 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 - [x] **S1-22** · Vue fournisseurs et gammes (testée dans un vrai navigateur)
 - [x] **S1-20** · Vue chat (testée de bout en bout : un agent crée un fichier depuis l'interface)
 - [x] **S1-17** · Panneau projets : nouveau, dossier existant, sélecteur de dossiers, retrait
+- [x] **S1-18** · Explorateur et aperçu (testé sur un clone de monEquipe, bac à sable vérifié)
 
 ---
 
