@@ -1,12 +1,13 @@
 /**
- * Zone centrale. Dans ce squelette, chaque vue montre ce qu'elle contiendra et la carte
- * qui la réalisera ; elles seront remplies une à une (S1-17 à S1-23).
+ * Zone centrale : la vue choisie (accueil, chat, fichier, équipe, paramètres, fournisseurs).
  */
 import type { ReactNode } from "react";
 import { useEtat } from "../etat/react";
 import { VueChat } from "./VueChat";
+import { VueEquipe } from "./VueEquipe";
 import { VueFichier } from "./VueFichier";
 import { VueFournisseurs } from "./VueFournisseurs";
+import { VueParametresAgent, VueParametresClasse } from "./VueParametres";
 
 function Vue({
   titre,
@@ -25,17 +26,6 @@ function Vue({
       </header>
       <div className="vue-corps">{children}</div>
     </>
-  );
-}
-
-function AVenir({ carte, children }: { carte: string; children: ReactNode }) {
-  return (
-    <div className="encart">
-      {children}
-      <p>
-        <span className="etiquette">arrive avec {carte}</span>
-      </p>
-    </div>
   );
 }
 
@@ -96,14 +86,13 @@ export function VueCentrale() {
       contenu = <VueFichier key={vue.chemin} chemin={vue.chemin} />;
       break;
     case "equipe":
-      contenu = (
-        <Vue titre="Classes et agents">
-          <AVenir carte="S1-19, S1-21 et S1-23">
-            <h2>Équipe</h2>
-            <p>Créer un agent, régler fournisseur et modèle, éditer âmes et leçons.</p>
-          </AVenir>
-        </Vue>
-      );
+      contenu = <VueEquipe />;
+      break;
+    case "agent":
+      contenu = <VueParametresAgent agentId={vue.agent} />;
+      break;
+    case "classe":
+      contenu = <VueParametresClasse classeId={vue.classe} />;
       break;
     case "fournisseurs":
       contenu = <VueFournisseurs />;

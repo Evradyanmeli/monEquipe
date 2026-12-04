@@ -6,6 +6,7 @@ import { routesAgents, routesClasses, routesEquipe } from "./api/equipe";
 import { routesEvenements } from "./api/evenements";
 import { routesExplorateur, routesSysteme } from "./api/explorateur";
 import { routesFournisseurs } from "./api/fournisseurs";
+import { routesModeles } from "./api/modeles";
 import { routesProjets } from "./api/projets";
 import { ServiceChats } from "./chats/serviceChats";
 import type { ConfigLocale } from "./config/configLocale";
@@ -79,6 +80,7 @@ export function creerApp(deps: Dependances): Hono {
   app.route("/api/agents", routesAgents(deps.equipe));
   app.route("/api/classes", routesClasses(deps.equipe));
   app.route("/api/fournisseurs", routesFournisseurs(deps.ia, deps.bus));
+  app.route("/api/modeles", routesModeles(deps.ia, deps.equipe));
 
   return app;
 }

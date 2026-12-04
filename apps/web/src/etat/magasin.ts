@@ -4,6 +4,7 @@
  */
 import type {
   AgentResolu,
+  Classe,
   EtatEquipe,
   EtatSante,
   Evenement,
@@ -29,6 +30,7 @@ export interface EtatApp {
   /** `null` : pas encore chargé. */
   projets: Projet[] | null;
   agents: AgentResolu[] | null;
+  classes: Classe[] | null;
   /** Chargés à la demande (vue Fournisseurs, choix d'un modèle). */
   fournisseurs: ResumeFournisseur[] | null;
   /** Pourquoi la liste des fournisseurs n'a pas pu être chargée (opencode arrêté…). */
@@ -41,7 +43,7 @@ export interface EtatApp {
   alertes: Alerte[];
 }
 
-export type Donnee = "sante" | "equipe" | "projets" | "agents" | "fournisseurs";
+export type Donnee = "sante" | "equipe" | "projets" | "agents" | "classes" | "fournisseurs";
 
 export const JOURNAL_MAX = 300;
 
@@ -51,6 +53,7 @@ export const ETAT_INITIAL: EtatApp = {
   equipe: null,
   projets: null,
   agents: null,
+  classes: null,
   fournisseurs: null,
   erreurFournisseurs: null,
   projetActif: null,
@@ -102,7 +105,7 @@ export function appliquerEvenement(
       break;
     }
     case "equipe.modifiee":
-      recharger.push("equipe", "agents");
+      recharger.push("equipe", "agents", "classes");
       break;
     case "fournisseur.modifie":
       if (etat.fournisseurs) {

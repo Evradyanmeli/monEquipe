@@ -690,6 +690,12 @@ Autres règles :
 - L'arborescence du projet actif s'affiche sous son nom, chargée dossier par dossier. Elle se déplie jusqu'au fichier ouvert (lien collé, puce d'un message du chat) et se relit quand un agent touche des fichiers du projet, ou quand je clique sur le projet actif.
 - Aperçu : code coloré (highlight.js, **chargé seulement à l'ouverture d'un fichier**, pas de coloration au-delà de 300 Ko), Markdown rendu et nettoyé (images et liens relatifs résolus depuis le dossier du fichier), page HTML dans une iframe `sandbox`, en plus de l'en-tête CSP du serveur. **Vérifié : le script d'une page de projet ne peut pas appeler l'API** (origine opaque, refus CORS). Les images s'affichent sur un damier qui révèle la transparence. Pour HTML et Markdown, on peut basculer entre le rendu et la source.
 
+**Équipe et paramètres (S1-19, S1-21)** :
+- Un agent se crée depuis le « + » du panneau équipe ou depuis la vue *Classes et agents* : classe, nom, spécialisation facultative. On arrive ensuite directement sur son chat.
+- Paramètres d'agent et de classe : identité, modèle (une gamme, ou un modèle précis choisi par fournisseur), température (0 à 2), outils, permission hors projet, limites. **Un réglage d'agent égal à celui de sa classe est hérité ; sinon il est surchargé.** Les surcharges envoyées au serveur sont donc la différence avec la classe, limite par limite. « ⟲ réinitialiser » remet la valeur de la classe. Seuls les champs modifiés sont envoyés, si bien que le commit du dépôt d'expérience dit exactement ce qui a changé.
+- **« Tester ce modèle »** (`POST /api/modeles/tester`) : un message minimal (« Réponds uniquement par OK ») dans une session jetable, ouverte dans un dossier temporaire, avec 60 s au plus. On voit tout de suite si la clé est valide et si le compte accepte le modèle.
+- Vérifié de bout en bout : un agent passé d'OpenAI à un modèle d'OpenCode répond dès le message suivant avec le nouveau modèle, sans redémarrage d'opencode.
+
 ### 14.2 Vues
 
 | Vue | Contenu |
@@ -781,6 +787,7 @@ GET    /api/lecons/en-attente
 POST   /api/lecons/:id/valider      POST   /api/lecons/:id/rejeter
 
 GET    /api/fournisseurs                       (fournisseurs, état de connexion, modèles)
+POST   /api/modeles/tester                     (« Tester ce modèle »)
 POST   /api/fournisseurs/:id/connexion         (enregistre la clé via opencode)
 GET    /api/equipe/gammes           PUT    /api/equipe/gammes        (puissant / moyen / léger)
 

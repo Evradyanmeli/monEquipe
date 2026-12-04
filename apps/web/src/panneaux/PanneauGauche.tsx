@@ -1,6 +1,8 @@
 /** Colonne de gauche : projets, puis équipe (conception §14.1). */
+import { useState } from "react";
 import { agentOccupe } from "../etat/magasin";
 import { naviguer, useEtat } from "../etat/react";
+import { DialogueAgent } from "./DialogueAgent";
 import { PanneauProjets } from "./PanneauProjets";
 
 function PanneauEquipe() {
@@ -8,6 +10,7 @@ function PanneauEquipe() {
   const agents = useEtat((e) => e.agents);
   const vue = useEtat((e) => e.vue);
   const reponsesEnCours = useEtat((e) => e.reponsesEnCours);
+  const [creation, setCreation] = useState(false);
 
   return (
     <section className="section" aria-labelledby="titre-equipe">
@@ -16,9 +19,10 @@ function PanneauEquipe() {
         <button
           type="button"
           className="bouton-icone"
-          disabled
-          title="Créer un agent (arrive avec S1-19)"
+          disabled={!equipe?.configuree}
+          title="Créer un agent"
           aria-label="Créer un agent"
+          onClick={() => setCreation(true)}
         >
           +
         </button>
@@ -32,11 +36,11 @@ function PanneauEquipe() {
           {agents.map((a) => {
             const occupe = agentOccupe(reponsesEnCours, a.id);
             return (
-              <li key={a.id}>
+              <li key={a.id} className="ligne-projet">
                 <button
                   type="button"
                   className="element"
-                  aria-current={vue.type === "chat" && vue.agent === a.id}
+                  aria-current={(vue.type === "chat" || vue.type === "agent") && vue.agent === a.id}
                   onClick={() => naviguer({ type: "chat", agent: a.id })}
                   title={`${a.nom} · ${a.classe.nom}${a.modele ? "" : " · aucun modèle"}`}
                   style={{ opacity: a.actif ? 1 : 0.5 }}
@@ -59,11 +63,21 @@ function PanneauEquipe() {
                     </span>
                   )}
                 </button>
+                <button
+                  type="button"
+                  className="bouton-icone bouton-retirer"
+                  title={`Paramètres de ${a.nom}`}
+                  aria-label={`Paramètres de ${a.nom}`}
+                  onClick={() => naviguer({ type: "agent", agent: a.id })}
+                >
+                  ⚙
+                </button>
               </li>
             );
           })}
         </ul>
       )}
+      <DialogueAgent ouvert={creation} onFermer={() => setCreation(false)} />
     </section>
   );
 }
@@ -91,7 +105,7 @@ export function PanneauGauche() {
             <button
               type="button"
               className="element"
-              aria-current={vue.type === "equipe"}
+              aria-current={vue.type === "equipe" || vue.type === "classe"}
               onClick={() => naviguer({ type: "equipe" })}
             >
               <span aria-hidden="true">👥</span>

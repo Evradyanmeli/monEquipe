@@ -144,3 +144,15 @@ export interface ModeleIA {
   statut: "alpha" | "beta" | "deprecie" | "actif";
   sortiLe: string;
 }
+
+/** Résultat de « Tester ce modèle » (`POST /api/modeles/tester`). */
+export interface ResultatTestModele {
+  ok: boolean;
+  modele: string;
+  /** Réponse du modèle (normalement « OK »). */
+  reponse?: string;
+  erreur?: string;
+  dureeMs: number;
+  tokens?: ConsommationTokens;
+  cout?: number;
+}

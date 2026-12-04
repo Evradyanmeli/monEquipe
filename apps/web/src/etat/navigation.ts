@@ -7,6 +7,9 @@ export type Vue =
   | { type: "chat"; agent: string }
   | { type: "fichier"; chemin: string }
   | { type: "equipe" }
+  /** Paramètres d'un agent, d'une classe. */
+  | { type: "agent"; agent: string }
+  | { type: "classe"; classe: string }
   | { type: "fournisseurs" };
 
 export const ACCUEIL: Vue = { type: "accueil" };
@@ -26,6 +29,10 @@ export function lireAdresse(hash: string): Vue {
       return valeur ? { type: "fichier", chemin: valeur } : ACCUEIL;
     case "equipe":
       return { type: "equipe" };
+    case "agent":
+      return valeur ? { type: "agent", agent: valeur } : ACCUEIL;
+    case "classe":
+      return valeur ? { type: "classe", classe: valeur } : ACCUEIL;
     case "fournisseurs":
       return { type: "fournisseurs" };
     default:
@@ -39,6 +46,10 @@ export function ecrireAdresse(vue: Vue): string {
       return "#/";
     case "chat":
       return `#/chat/${encodeURIComponent(vue.agent)}`;
+    case "agent":
+      return `#/agent/${encodeURIComponent(vue.agent)}`;
+    case "classe":
+      return `#/classe/${encodeURIComponent(vue.classe)}`;
     case "fichier":
       return `#/fichier/${vue.chemin.split("/").map(encodeURIComponent).join("/")}`;
     default:

@@ -1,7 +1,7 @@
 # monEquipe : kanban
 
 > Suivi au jour le jour du [plan de réalisation](plan-realisation.md). Le détail de chaque carte (dépendances, critère « fini quand ») est dans le plan.
-> Dernière mise à jour : 2026-12-03 (étape 1 : projets et explorateur)
+> Dernière mise à jour : 2026-12-03 (étape 1 : équipe et paramètres)
 
 ## Règles
 
@@ -19,7 +19,6 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 ## 🟦 Prêt
 
 - [ ] **S1-15** · Routes API de l'étape 1 · M
-- [ ] **S1-21** · Paramètres d'agent et de classe (fournisseur, modèle…) · M
 - [ ] **S1-23** · Éditeur d'âme et de leçons · S
 
 ## 🟨 En cours
@@ -59,16 +58,14 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 - [x] **S1-20** · Vue chat (testée de bout en bout : un agent crée un fichier depuis l'interface)
 - [x] **S1-17** · Panneau projets : nouveau, dossier existant, sélecteur de dossiers, retrait
 - [x] **S1-18** · Explorateur et aperçu (testé sur un clone de monEquipe, bac à sable vérifié)
+- [x] **S1-19** · Création d'agent depuis l'interface
+- [x] **S1-21** · Paramètres d'agent et de classe, « Tester ce modèle » (changement de fournisseur vérifié en vrai)
 
 ---
 
 ## ⬜ Backlog
 
 ### Étape 1 : Socle
-
-
-**Interface**
-- [ ] **S1-19** · Panneau équipe, création d'agent · S
 
 **Finalisation**
 - [ ] **S1-24** · Lancement en une commande, premier lancement guidé · S

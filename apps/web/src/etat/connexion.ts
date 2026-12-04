@@ -4,6 +4,7 @@
  */
 import {
   type AgentResolu,
+  type Classe,
   type EtatEquipe,
   type EtatSante,
   type Evenement,
@@ -60,7 +61,7 @@ export class Connexion {
 
   async chargerTout(): Promise<void> {
     await Promise.all([this.charger("sante"), this.charger("projets"), this.charger("equipe")]);
-    await this.charger("agents");
+    await Promise.all([this.charger("agents"), this.charger("classes")]);
     if (this.magasin.etat.fournisseurs) await this.charger("fournisseurs");
   }
 
@@ -88,6 +89,13 @@ export class Connexion {
             ? await api<AgentResolu[]>("/api/agents")
             : [];
           this.magasin.modifier({ agents });
+          break;
+        }
+        case "classes": {
+          const classes = this.magasin.etat.equipe?.configuree
+            ? await api<Classe[]>("/api/classes")
+            : [];
+          this.magasin.modifier({ classes });
           break;
         }
         case "fournisseurs":

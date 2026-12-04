@@ -42,6 +42,8 @@ describe("navigation par l'adresse", () => {
     [{ type: "fichier", chemin: "src/mon fichier.ts" }, "#/fichier/src/mon%20fichier.ts"],
     [{ type: "fournisseurs" }, "#/fournisseurs"],
     [{ type: "equipe" }, "#/equipe"],
+    [{ type: "agent", agent: "ines" }, "#/agent/ines"],
+    [{ type: "classe", classe: "testeur-qa" }, "#/classe/testeur-qa"],
   ])("%o ⇄ %s", (vue, adresse) => {
     expect(ecrireAdresse(vue)).toBe(adresse);
     expect(lireAdresse(adresse)).toEqual(vue);
@@ -96,7 +98,7 @@ describe("appliquerEvenement", () => {
       ETAT_INITIAL,
       evt({ type: "equipe.modifiee", cible: "agent", cibleId: "ines" }),
     );
-    expect(r.recharger).toEqual(["equipe", "agents"]);
+    expect(r.recharger).toEqual(["equipe", "agents", "classes"]);
     expect(r.etat.journal.at(-1)?.texte).toBe("Agent ines modifié");
     const cree = appliquerEvenement(
       ETAT_INITIAL,
