@@ -1,52 +1,7 @@
 /** Colonne de gauche : projets, puis équipe (conception §14.1). */
 import { agentOccupe } from "../etat/magasin";
-import { choisirProjet, naviguer, useEtat } from "../etat/react";
-
-function PanneauProjets() {
-  const projets = useEtat((e) => e.projets);
-  const actif = useEtat((e) => e.projetActif);
-
-  return (
-    <section className="section" aria-labelledby="titre-projets">
-      <div className="section-entete">
-        <span id="titre-projets">Projets</span>
-        <button
-          type="button"
-          className="bouton-icone"
-          disabled
-          title="Ajouter un projet (arrive avec S1-17)"
-          aria-label="Ajouter un projet"
-        >
-          +
-        </button>
-      </div>
-      {projets === null ? (
-        <p className="message-vide">Chargement…</p>
-      ) : projets.length === 0 ? (
-        <p className="message-vide">Aucun projet pour l'instant.</p>
-      ) : (
-        <ul className="liste">
-          {projets.map((p) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                className="element"
-                aria-current={p.id === actif}
-                onClick={() => choisirProjet(p.id)}
-                title={p.chemin}
-              >
-                <span aria-hidden="true">{p.etat === "introuvable" ? "⚠️" : "📁"}</span>
-                <span className="element-texte">{p.nom}</span>
-                {p.etat === "cloture" && <span className="element-detail">clôturé</span>}
-                {p.etat === "introuvable" && <span className="element-detail">introuvable</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
+import { naviguer, useEtat } from "../etat/react";
+import { PanneauProjets } from "./PanneauProjets";
 
 function PanneauEquipe() {
   const equipe = useEtat((e) => e.equipe);

@@ -24,7 +24,7 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 
 ## 🟨 En cours
 
-*(vide)*
+- [ ] **S1-18** · Explorateur et aperçu des fichiers · M
 
 ## 🟪 En revue
 
@@ -57,6 +57,7 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 - [x] **S1-16** · Squelette web : 3 colonnes, temps réel, thème clair/sombre
 - [x] **S1-22** · Vue fournisseurs et gammes (testée dans un vrai navigateur)
 - [x] **S1-20** · Vue chat (testée de bout en bout : un agent crée un fichier depuis l'interface)
+- [x] **S1-17** · Panneau projets : nouveau, dossier existant, sélecteur de dossiers, retrait
 
 ---
 
@@ -66,8 +67,6 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 
 
 **Interface**
-- [ ] **S1-17** · Panneau projets · M
-- [ ] **S1-18** · Explorateur et aperçu des fichiers · M
 - [ ] **S1-19** · Panneau équipe, création d'agent · S
 
 **Finalisation**

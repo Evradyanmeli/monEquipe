@@ -1007,3 +1007,146 @@ textarea:disabled {
 .markdown a {
   color: var(--accent);
 }
+
+/* ── Projets et dialogues ──────────────────────────────────────────────────── */
+
+.ligne-projet {
+  position: relative;
+}
+
+.bouton-retirer {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  opacity: 0;
+}
+
+.bouton-retirer:focus-visible {
+  opacity: 1;
+}
+
+.ligne-projet:hover .bouton-retirer {
+  opacity: 1;
+}
+
+.dialogue {
+  width: min(620px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 1px solid var(--bord);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--texte);
+  box-shadow: var(--ombre);
+}
+
+.dialogue::backdrop {
+  background: rgb(15 23 42 / 0.45);
+}
+
+.dialogue-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px 0;
+}
+
+.dialogue-entete h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.dialogue-corps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 18px 18px;
+}
+
+.dialogue-corps > p {
+  margin: 0;
+}
+
+.dialogue-pied {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.onglets {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--bord);
+}
+
+.onglet {
+  padding: 7px 12px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--texte-doux);
+  cursor: pointer;
+}
+
+.onglet[aria-selected="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--texte);
+  font-weight: 550;
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.champ label {
+  font-weight: 550;
+  font-size: 13px;
+}
+
+.champ p {
+  margin: 0;
+}
+
+.case {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.case input {
+  margin-top: 3px;
+}
+
+.selecteur-dossier {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.selecteur-dossier-barre {
+  display: flex;
+  gap: 6px;
+}
+
+.selecteur-dossier-barre input {
+  flex: 1;
+  font-family: var(--police-mono);
+  font-size: 12.5px;
+}
+
+.selecteur-dossier-liste {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-petit);
+  background: var(--fond);
+}
