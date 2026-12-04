@@ -22,6 +22,11 @@ export interface MessageChat {
   agent: string;
   role: "utilisateur" | "agent";
   texte: string;
+  /**
+   * Pour mes messages : la session de l'agent avait été perdue, ce message lui a été
+   * envoyé précédé d'un résumé de notre conversation (S1-14).
+   */
+  reprise?: boolean;
   // Les champs suivants ne concernent que les réponses d'agent.
   /** `fournisseur/modèle` effectivement utilisé. */
   modele?: string;

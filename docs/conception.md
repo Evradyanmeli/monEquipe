@@ -323,6 +323,8 @@ opencode garde ses sessions dans son propre stockage, hors du projet. Pour respe
 
 Si une session opencode est perdue (nouveau PC, nettoyage), on en crée une nouvelle et on lui fournit un **résumé** de la conversation précédente, produit à partir de notre copie.
 
+**Reprise (S1-14)** : l'existence de la session est vérifiée à chaque message (appel local de quelques millisecondes). Une session est recréée quand opencode l'a perdue, ou quand `local/sessions.json` est absent (nouveau PC : ce fichier n'est pas versionné, l'historique l'est). Si l'historique contient déjà des messages, mon message est précédé d'un résumé **construit sans appel au modèle** : les échanges les plus récents tels quels (≈ 4 000 tokens au plus, chaque message coupé au-delà de 2 000 caractères), le nombre de messages omis, et la liste de tous les fichiers touchés. Le résumé n'est envoyé qu'une fois : il reste ensuite dans la nouvelle session. Le JSONL garde mon vrai message, marqué `reprise`. Un résumé rédigé par un modèle, pour les très longues conversations, pourra venir à l'étape 5.
+
 ### 6.4 Coût et tokens
 
 Les messages renvoyés par opencode contiennent les **tokens et le coût** de chaque réponse. L'orchestrateur les additionne par tâche, par agent et par projet. C'est ce qui alimente les compteurs du journal et les budgets.

@@ -6,8 +6,10 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { EtatChat, Evenement, MessageChat, Projet } from "@monequipe/commun";
+import { createOpencodeClient } from "@opencode-ai/sdk/v2";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FournisseurOpencode } from "../ia/opencode/adaptateur";
+import { cheminsProjet } from "../projets/structure";
 import { creerContexteTest } from "../test/contexte";
 
 const MODELE = process.env.MONEQUIPE_TEST_MODELE;
@@ -72,5 +74,30 @@ describe.skipIf(!MODELE)("chat avec un vrai modèle", () => {
   it("le message suivant reprend la même session : l'agent se souvient", async () => {
     const reponse = await envoyer("Quel fichier viens-tu de créer ? Réponds par son nom seul.");
     expect(reponse.texte).toContain("index.html");
+  }, 150_000);
+
+  it("session supprimée côté opencode : l'agent repart du résumé et se souvient (S1-14)", async () => {
+    const fichier = JSON.parse(
+      await readFile(join(cheminsProjet(projet.chemin).local, "sessions.json"), "utf8"),
+    );
+    const ancienne: string = fichier.chats[AGENT].id;
+    const etat = ia.etat();
+    if (etat.etat !== "pret") throw new Error("opencode pas prêt");
+    const client = createOpencodeClient({ baseUrl: etat.url });
+    await client.session.delete({ sessionID: ancienne, directory: projet.chemin });
+
+    const reponse = await envoyer(
+      "Rappelle-moi le contenu exact du fichier que tu as créé, sans le relire. Réponds par ce contenu seul.",
+    );
+    expect(reponse.texte).toContain("ZORGLUB");
+
+    const apres = JSON.parse(
+      await readFile(join(cheminsProjet(projet.chemin).local, "sessions.json"), "utf8"),
+    );
+    expect(apres.chats[AGENT].id).not.toBe(ancienne);
+    const historique = (await (
+      await ctx.app.request(`/api/projets/${projet.id}/chats/${AGENT}`)
+    ).json()) as EtatChat;
+    expect(historique.messages.at(-2)).toMatchObject({ role: "utilisateur", reprise: true });
   }, 150_000);
 });

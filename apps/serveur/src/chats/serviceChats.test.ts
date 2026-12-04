@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { ErreurApi, EtatChat, Evenement, EvenementIA, MessageChat } from "@monequipe/commun";
 import { describe, expect, it } from "vitest";
@@ -106,8 +106,8 @@ describe("ServiceChats", () => {
     expect(lignes).toHaveLength(2);
   });
 
-  it("garde la même session d'un message à l'autre, et en recrée une si opencode l'a perdue", async () => {
-    const { ia, projet, chats, deps } = await preparer();
+  it("garde la même session d'un message à l'autre, sans résumé", async () => {
+    const { ia, projet, chats } = await preparer();
     await chats.envoyer(projet.id, "analyste", "Bonjour");
     const premiere = ia.derniereSession;
     ia.emettre({ type: "fin", session: premiere });
@@ -115,15 +115,61 @@ describe("ServiceChats", () => {
 
     await chats.envoyer(projet.id, "analyste", "Encore");
     expect(ia.derniereSession).toBe(premiere);
-    ia.emettre({ type: "fin", session: premiere });
+    expect(ia.sessionsCreees).toHaveLength(1);
+    expect(ia.envois.map((e) => e.envoi.message)).toEqual(["Bonjour", "Encore"]);
+  });
+
+  it("session supprimée côté opencode : nouvelle session, avec le résumé de la conversation", async () => {
+    const { ia, projet, chats } = await preparer();
+    await chats.envoyer(projet.id, "analyste", "Retiens le mot ZORGLUB");
+    const premiere = ia.derniereSession;
+    ia.emettre(
+      { type: "texte", session: premiere, messageId: "m1", partieId: "p1", delta: "Retenu." },
+      { type: "fin", session: premiere },
+    );
     await laisserFinir();
 
-    // Plateforme relancée, et opencode a perdu la session entre-temps.
-    ia.sessions.delete(premiere);
-    const relance = new ServiceChats(deps.projets, deps.equipe, ia, deps.bus);
-    await relance.envoyer(projet.id, "analyste", "Tu es là ?");
+    ia.sessions.delete(premiere); // perdue pendant que la plateforme tourne
+    await chats.envoyer(projet.id, "analyste", "Quel mot ?");
+
     expect(ia.derniereSession).not.toBe(premiere);
+    const envoye = ia.envois.at(-1)?.envoi.message ?? "";
+    expect(envoye).toMatch(/^# Reprise de notre conversation/);
+    expect(envoye).toContain("Retiens le mot ZORGLUB");
+    expect(envoye).toContain("**Toi** :\nRetenu.");
+    expect(envoye.endsWith("# Mon nouveau message\n\nQuel mot ?")).toBe(true);
+
+    // Le JSONL garde mon vrai message, marqué comme reprise.
+    const messages = (await chats.etat(projet.id, "analyste")).messages;
+    expect(messages.at(-1)).toMatchObject({ texte: "Quel mot ?", reprise: true });
+
+    // La session suivante est la nouvelle, sans nouveau résumé.
+    ia.emettre({ type: "fin", session: ia.derniereSession });
+    await laisserFinir();
+    await chats.envoyer(projet.id, "analyste", "Merci");
+    expect(ia.envois.at(-1)?.envoi.message).toBe("Merci");
+  });
+
+  it("nouveau PC (sessions.json absent, historique présent) : reprise avec résumé", async () => {
+    const { ia, projet, chats } = await preparer();
+    await chats.envoyer(projet.id, "analyste", "Bonjour");
+    ia.emettre({ type: "fin", session: ia.derniereSession });
+    await laisserFinir();
+
+    await rm(join(cheminsProjet(projet.chemin).local, "sessions.json"));
+    await chats.envoyer(projet.id, "analyste", "Me revoilà");
     expect(ia.sessionsCreees).toHaveLength(2);
+    expect(ia.envois.at(-1)?.envoi.message).toContain("**Moi** (");
+  });
+
+  it("refuse un deuxième envoi simultané au même agent", async () => {
+    const { ia, projet, chats } = await preparer();
+    const resultats = await Promise.allSettled([
+      chats.envoyer(projet.id, "analyste", "Un"),
+      chats.envoyer(projet.id, "analyste", "Deux"),
+    ]);
+    expect(resultats.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(ia.sessionsCreees).toHaveLength(1);
   });
 
   it("note une réponse interrompue", async () => {

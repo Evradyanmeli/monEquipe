@@ -11,6 +11,7 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { isAbsolute, join, relative } from "node:path";
 import type {
+  AgentResolu,
   ConsommationTokens,
   EtatChat,
   EvenementIA,
@@ -27,6 +28,7 @@ import type { FournisseurIA } from "../ia/fournisseur";
 import { chargerContexte } from "../memoire/composition";
 import type { ServiceProjets } from "../projets/serviceProjets";
 import { cheminsProjet } from "../projets/structure";
+import { composerReprise } from "./reprise";
 
 /** Contenu de `.monequipe/local/sessions.json`. */
 interface FichierSessions {
@@ -80,8 +82,8 @@ async function lireJsonl<T>(chemin: string): Promise<T[]> {
 export class ServiceChats {
   /** Réponses en cours, par identifiant de session. */
   private readonly enCours = new Map<string, ReponseEnCours>();
-  /** Sessions dont on a vérifié l'existence côté opencode depuis le lancement. */
-  private readonly verifiees = new Set<string>();
+  /** Chats (`projet/agent`) dont l'envoi est en préparation. */
+  private readonly preparations = new Set<string>();
   /** Écritures de `sessions.json`, une à la fois par projet. */
   private readonly ecritures = new Map<string, Promise<unknown>>();
 
@@ -126,7 +128,7 @@ export class ServiceChats {
         409,
       );
     }
-    if (this.reponseDe(projetId, agentId)) {
+    if (this.reponseDe(projetId, agentId) || this.preparations.has(`${projetId}/${agentId}`)) {
       throw new ErreurMetier(
         "chat_occupe",
         `${agent.nom} est en train de répondre : attends la fin ou interromps-le.`,
@@ -134,8 +136,27 @@ export class ServiceChats {
       );
     }
 
-    const session = await this.session(projet, agentId);
+    // Réservé tout de suite : un deuxième envoi simultané est refusé pendant la préparation.
+    const cle = `${projetId}/${agentId}`;
+    this.preparations.add(cle);
+    try {
+      return await this.preparerEtEnvoyer(projet, agent, message);
+    } finally {
+      this.preparations.delete(cle);
+    }
+  }
+
+  private async preparerEtEnvoyer(
+    projet: Projet,
+    agent: AgentResolu,
+    message: string,
+  ): Promise<MessageChat> {
+    const agentId = agent.id;
+    const historique = await lireJsonl<MessageChat>(cheminChat(projet.chemin, agentId));
+    const { session, nouvelle } = await this.session(projet, agentId);
     const contexte = await chargerContexte(this.equipe.registre, agentId, projet, "chat");
+    // Nouvelle session alors qu'on a déjà parlé : l'agent reçoit le fil de la conversation.
+    const reprise = nouvelle ? composerReprise(historique) : undefined;
 
     const reponse: ReponseEnCours = {
       projet,
@@ -157,11 +178,16 @@ export class ServiceChats {
       agent: agentId,
       role: "utilisateur",
       texte: message,
+      ...(reprise ? { reprise: true } : {}),
     };
     await this.ajouter(projet, moi);
 
     try {
-      await this.ia.envoyer(session, { agent, contexte: contexte.texte, message });
+      await this.ia.envoyer(session, {
+        agent,
+        contexte: contexte.texte,
+        message: reprise ? `${reprise}\n\n${message}` : message,
+      });
     } catch (e) {
       this.enCours.delete(session.id);
       await this.ajouter(projet, {
@@ -208,26 +234,27 @@ export class ServiceChats {
     return undefined;
   }
 
-  /** Session de chat de l'agent dans ce projet ; une nouvelle si opencode l'a perdue. */
-  private async session(projet: Projet, agentId: string): Promise<RefSession> {
+  /**
+   * Session de chat de l'agent dans ce projet. Vérifiée à chaque message (appel local,
+   * quelques millisecondes) : si opencode l'a perdue, on en crée une nouvelle (`nouvelle`).
+   * Sur un nouveau PC, `sessions.json` (non versionné) est absent : même chose.
+   */
+  private async session(
+    projet: Projet,
+    agentId: string,
+  ): Promise<{ session: RefSession; nouvelle: boolean }> {
     const fichier = await this.lireSessions(projet.chemin);
     const connue = fichier.chats[agentId];
     if (connue) {
       const ref = { id: connue.id, dossier: projet.chemin };
-      if (this.verifiees.has(ref.id)) return ref;
-      if (await this.ia.sessionExiste(ref)) {
-        this.verifiees.add(ref.id);
-        return ref;
-      }
-      // Session perdue (autre PC, nettoyage) : S1-14 fournira un résumé de l'historique.
+      if (await this.ia.sessionExiste(ref)) return { session: ref, nouvelle: false };
     }
     const agent = this.equipe.agent(agentId);
     const ref = await this.ia.creerSession(agent, projet.chemin, `${projet.nom} · ${agent.nom}`);
-    this.verifiees.add(ref.id);
     await this.modifierSessions(projet.chemin, (f) => {
       f.chats[agentId] = { id: ref.id, creeLe: new Date().toISOString() };
     });
-    return ref;
+    return { session: ref, nouvelle: true };
   }
 
   private async lireSessions(racine: string): Promise<FichierSessions> {
