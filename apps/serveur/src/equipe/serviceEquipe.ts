@@ -9,6 +9,7 @@ import type {
   ConfigAgent,
   ConfigClasse,
   ConfigEquipe,
+  EtatEquipe,
   Gamme,
   Surcharges,
 } from "@monequipe/commun";
@@ -20,16 +21,6 @@ import { type Commit, commiterTout, historique } from "../git/git";
 import { cheminParDefautDepot, cheminsDepot, clonerDepot, creerDepot } from "./depot";
 import { ErreurChargement, Registre } from "./registre";
 import { ID_VALIDE, schemaConfigAgent, schemaConfigClasse, schemaConfigEquipe } from "./schemas";
-
-export interface EtatEquipe {
-  configuree: boolean;
-  chemin: string | null;
-  /** Si le dépôt existe mais ne peut pas être chargé. */
-  probleme?: string;
-  classes: number;
-  agents: number;
-  gammes: ConfigEquipe["gammes"] | null;
-}
 
 export interface DemandeCreationAgent {
   classe: string;
@@ -218,6 +209,7 @@ export class ServiceEquipe {
       await this.enregistrer(`agent(${id}): création (classe ${demande.classe})`, {
         cible: "agent",
         cibleId: id,
+        creation: true,
       });
       return this.registre.agent(id);
     });
@@ -262,13 +254,14 @@ export class ServiceEquipe {
   supprimerAgent(id: string): Promise<void> {
     return this.enSerie(async () => {
       const r = this.registre;
-      r.configAgent(id); // 404 si inconnu
+      const nom = r.configAgent(id).nom; // 404 si inconnu
       const f = cheminsDepot(r.racine).agent(id);
       await rm(f.config);
       await rm(f.lecons, { force: true });
       await this.enregistrer(`agent(${id}): suppression`, {
         cible: "agent",
         cibleId: id,
+        nom,
         existe: false,
       });
     });
@@ -330,7 +323,7 @@ export class ServiceEquipe {
       await ecrireAtomique(f.lecons, `# Leçons : ${config.nom}\n`);
       await this.enregistrer(
         `classe(${demande.id}): création${base ? ` à partir de ${base.id}` : ""}`,
-        { cible: "classe", cibleId: demande.id },
+        { cible: "classe", cibleId: demande.id, creation: true },
       );
       return this.registre.classe(demande.id);
     });
@@ -368,7 +361,7 @@ export class ServiceEquipe {
   supprimerClasse(id: string): Promise<void> {
     return this.enSerie(async () => {
       const r = this.registre;
-      r.classe(id);
+      const nom = r.classe(id).nom;
       const agents = r.agentsDeClasse(id);
       if (agents.length) {
         throw new ErreurMetier(
@@ -381,6 +374,7 @@ export class ServiceEquipe {
       await this.enregistrer(`classe(${id}): suppression`, {
         cible: "classe",
         cibleId: id,
+        nom,
         existe: false,
       });
     });
@@ -423,12 +417,26 @@ export class ServiceEquipe {
   /** Recharge le registre (ce qui valide le dépôt), commite, puis prévient l'interface. */
   private async enregistrer(
     message: string,
-    evenement: { cible: "gammes" | "classe" | "agent"; cibleId?: string; existe?: boolean },
+    evenement: {
+      cible: "gammes" | "classe" | "agent";
+      cibleId?: string;
+      nom?: string;
+      creation?: true;
+      existe?: boolean;
+    },
   ): Promise<void> {
     const racine = this.registre.racine;
-    this.registreCharge = await Registre.charger(racine);
+    const registre = await Registre.charger(racine);
+    this.registreCharge = registre;
     await commiterTout(racine, message);
-    this.bus.emettre({ type: "equipe.modifiee", ...evenement });
+    // Nom d'affichage, pour que l'interface n'ait pas à le chercher (suppression comprise).
+    const id = evenement.cibleId;
+    let nom = evenement.nom;
+    if (!nom && id && evenement.cible === "agent" && registre.aAgent(id))
+      nom = registre.agent(id).nom;
+    if (!nom && id && evenement.cible === "classe" && registre.aClasse(id))
+      nom = registre.classe(id).nom;
+    this.bus.emettre({ type: "equipe.modifiee", ...evenement, ...(nom ? { nom } : {}) });
   }
 
   private validerAgent(config: ConfigAgent): ConfigAgent {

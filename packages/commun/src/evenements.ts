@@ -20,6 +20,10 @@ export type Evenement =
       cible: "depot" | "gammes" | "classe" | "agent";
       /** Identifiant de la classe ou de l'agent concerné. */
       cibleId?: string;
+      /** Nom d'affichage de la classe ou de l'agent. */
+      nom?: string;
+      /** L'élément vient d'être créé. */
+      creation?: true;
       /** `false` si l'élément a été supprimé. */
       existe?: boolean;
     })

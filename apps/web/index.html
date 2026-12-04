@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>monEquipe</title>
+    <script>
+      // Applique le thème choisi avant le premier affichage (évite un éclair de l'autre thème).
+      var t = null;
+      try {
+        t = localStorage.getItem("monequipe.theme");
+      } catch {}
+      if (t === "clair") document.documentElement.dataset.theme = "light";
+      if (t === "sombre") document.documentElement.dataset.theme = "dark";
+    </script>
   </head>
   <body>
     <div id="racine"></div>

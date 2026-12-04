@@ -669,6 +669,13 @@ Autres règles :
 └───────────────────────────────────────────────────────────────────────────┘
 ```
 
+**Squelette (S1-16)** :
+- **Aucune dépendance en plus de React** : l'état est un petit magasin branché par `useSyncExternalStore` (`apps/web/src/etat/`). Les règles qui appliquent les événements du serveur sont des fonctions pures, testées sans navigateur. La navigation passe par l'adresse (`#/chat/<agent>`, `#/fichier/<chemin>`, `#/fournisseurs`…) : recharger la page ou revenir en arrière garde la vue.
+- **Temps réel** : un seul flux SSE. Les projets se mettent à jour directement depuis les événements. Une modification de l'équipe déclenche un rechargement de l'équipe et des agents (l'événement porte le nom affiché et indique s'il s'agit d'une création). Après une coupure du flux, tout est rechargé, car des événements ont pu être manqués. L'état d'opencode est relu toutes les 3 s tant qu'il n'est pas prêt, toutes les 30 s ensuite.
+- **Thème** : couleurs en variables CSS, clair et sombre. Le choix « Auto / Clair / Sombre » est mémorisé dans le navigateur et appliqué avant le premier affichage.
+- **Écran étroit** : sous 1 100 px, le journal passe derrière un bouton de la barre du bas ; sous 700 px, les colonnes s'empilent.
+- La colonne de droite montre les événements de la plateforme en attendant le journal d'équipe (S2-10). L'activité en direct des chats (`chat.direct`), trop fréquente, n'y figure pas.
+
 ### 14.2 Vues
 
 | Vue | Contenu |

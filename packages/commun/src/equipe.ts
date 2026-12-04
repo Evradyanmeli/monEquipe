@@ -131,3 +131,14 @@ export interface AgentResolu {
   /** Réglages redéfinis par l'agent (pour l'affichage hérité / surchargé). */
   surcharges: (keyof Surcharges)[];
 }
+
+/** État du dépôt d'expérience (`GET /api/equipe`). */
+export interface EtatEquipe {
+  configuree: boolean;
+  chemin: string | null;
+  /** Si le dépôt existe mais ne peut pas être chargé. */
+  probleme?: string;
+  classes: number;
+  agents: number;
+  gammes: ConfigEquipe["gammes"] | null;
+}

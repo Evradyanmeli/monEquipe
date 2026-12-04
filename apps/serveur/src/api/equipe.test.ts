@@ -1,7 +1,6 @@
 import { join } from "node:path";
-import type { AgentResolu, Classe, ErreurApi } from "@monequipe/commun";
+import type { AgentResolu, Classe, ErreurApi, EtatEquipe } from "@monequipe/commun";
 import { describe, expect, it } from "vitest";
-import type { EtatEquipe } from "../equipe/serviceEquipe";
 import { creerContexteTest } from "../test/contexte";
 
 const envoyer = (method: string, corps: unknown) => ({

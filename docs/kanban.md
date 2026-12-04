@@ -1,7 +1,7 @@
 # monEquipe : kanban
 
 > Suivi au jour le jour du [plan de réalisation](plan-realisation.md). Le détail de chaque carte (dépendances, critère « fini quand ») est dans le plan.
-> Dernière mise à jour : 2026-12-03 (étape 1 : serveur de base terminé)
+> Dernière mise à jour : 2026-12-03 (étape 1 : squelette de l'interface)
 
 ## Règles
 
@@ -18,8 +18,11 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 
 ## 🟦 Prêt
 
-- [ ] **S1-16** · Squelette web, SSE, thème · M
 - [ ] **S1-15** · Routes API de l'étape 1 · M
+- [ ] **S1-20** · Vue chat · L
+- [ ] **S1-22** · Vue fournisseurs et gammes · S
+- [ ] **S1-21** · Paramètres d'agent et de classe (fournisseur, modèle…) · M
+- [ ] **S1-23** · Éditeur d'âme et de leçons · S
 
 ## 🟨 En cours
 
@@ -53,6 +56,7 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 - [x] **S1-13** · Chat avec un agent, historique JSONL (testé de bout en bout avec un vrai modèle)
 - [x] **S1-14** · Reprise d'une session perdue, avec résumé de l'historique
 - [x] **S1-12** · Explorateur côté serveur + sélecteur de dossiers (chemins confinés au projet, aperçu HTML en bac à sable)
+- [x] **S1-16** · Squelette web : 3 colonnes, temps réel, thème clair/sombre
 
 ---
 
@@ -65,10 +69,6 @@ Tailles : **S** quelques heures · **M** 1 à 2 jours · **L** 3 jours ou plus.
 - [ ] **S1-17** · Panneau projets · M
 - [ ] **S1-18** · Explorateur et aperçu des fichiers · M
 - [ ] **S1-19** · Panneau équipe, création d'agent · S
-- [ ] **S1-20** · Vue chat · L
-- [ ] **S1-21** · Paramètres d'agent et de classe (fournisseur, modèle…) · M
-- [ ] **S1-22** · Vue fournisseurs et gammes · S
-- [ ] **S1-23** · Éditeur d'âme et de leçons · S
 
 **Finalisation**
 - [ ] **S1-24** · Lancement en une commande, premier lancement guidé · S
